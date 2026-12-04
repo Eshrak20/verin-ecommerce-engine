@@ -1,0 +1,26 @@
+.signature-wrapper {
+    position: fixed;
+    bottom: 25px;
+    left: 0;
+    right: 0;
+    width: 100%;
+}
+
+.signature-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.signature {
+    width: 35%;
+    text-align: center;
+    color: #4f6f5d;
+    font-size: 9px;
+    font-weight: 500;
+    letter-spacing: 0.2px;
+}
+
+.signature-line {
+    border-top: 1px solid #3a9b63;
+    margin-bottom: 6px;
+}

@@ -1,0 +1,103 @@
+
+
+
+.header {
+    width: 100%;
+    margin-bottom: 15px;
+}
+
+.header-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.company {
+    vertical-align: top;
+}
+
+.company-logo {
+    max-width: 150px;
+    max-height: 55px;
+    margin-bottom: 7px;
+}
+
+.company-name {
+    color: #173d29;
+    font-size: 22px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.company-info {
+    color: #668073;
+    font-size: 10px;
+}
+
+.invoice-title {
+    text-align: right;
+    vertical-align: top;
+}
+
+.invoice-title h1 {
+    margin: 0;
+    color: #173d29;
+    font-size: 24px;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+.invoice-title .status {
+    margin-top: 6px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: #ecf8f0;
+    color: #16804a;
+    font-size: 9px;
+    font-weight: bold;
+    text-transform: uppercase;
+} 
+
+.divider {
+    height: 1px;
+    background-color: #d1ded7;
+    margin-bottom: 15px;
+}
+
+.meta-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 15px;
+}
+
+.meta-table td {
+    width: 50%;
+    vertical-align: top;
+}
+
+.meta-title {
+    margin-bottom: 4px;
+    color: #4f6f5d;
+    font-size: 9px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.meta-value {
+    color: #173d29;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.meta-secondary {
+    margin-top: 2px;
+    color: #4f6f5d;
+    font-size: 10px;
+}
+
+.invoice-meta-box {
+    background-color: #f7faf8;
+    padding: 8px 10px;
+    border-radius: 4px;
+    margin-bottom: 20px;
+}

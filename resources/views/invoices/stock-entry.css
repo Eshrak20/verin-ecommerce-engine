@@ -1,0 +1,45 @@
+@page {
+    margin: 30px 35px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: DejaVu Sans, sans-serif;
+    color: #24352b;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.invoice {
+    width: 100%;
+    min-height: 260mm;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.text-center {
+    text-align: center;
+}
+
+.text-right {
+    text-align: right;
+}
+
+.text-muted {
+    color: #668073;
+}
+
+.text-bold {
+    font-weight: bold;
+}
+
+.text-small {
+    font-size: 9px;
+}

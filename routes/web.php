@@ -1,0 +1,40 @@
+<?php
+
+use App\Models\StockEntry;
+use App\Services\StockEntryInvoiceService;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    return view('welcome');
+});
+
+Route::get(
+    '/stock-entries/{stockEntry}/invoice',
+    function (
+        StockEntry $stockEntry,
+        StockEntryInvoiceService $invoiceService
+    ) {
+        return $invoiceService->stream($stockEntry);
+    }
+)
+    ->name('stock-entries.invoice');
+Route::post('/swagger/generate', function () {
+    abort_unless(app()->environment('local'), 404);
+
+    try {
+        Artisan::call('l5-swagger:generate');
+
+        return back()->with(
+            'swagger_status',
+            'Swagger documentation generated successfully.'
+        );
+    } catch (\Throwable $exception) {
+        report($exception);
+
+        return back()->with(
+            'swagger_error',
+            'Swagger generation failed. Check your Laravel logs.'
+        );
+    }
+})->name('swagger.generate');

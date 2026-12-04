@@ -1,0 +1,82 @@
+.items-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    margin-bottom: 25px;
+    table-layout: fixed; /* Fixes cell alignment and column width ratios */
+}
+
+.items-table thead {
+    background: #173d29;
+    color: #ffffff;
+}
+
+.items-table th {
+    padding: 9px 7px;
+    font-size: 9px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.items-table td {
+    padding: 9px 7px;
+    border-bottom: 1px solid #dce9e1;
+    vertical-align: top;
+    font-size: 10px;
+    color: #173d29;
+}
+
+.items-table tbody tr:nth-child(even) {
+    background: #f5faf7;
+}
+
+/* Adjusted Column Widths: Reduced variant to give more room to SKU */
+.col-index { width: 5%; text-align: center; }
+.col-variant { width: 33%; text-align: left; }
+.col-sku { width: 22%; text-align: left; }
+.col-qty { width: 9%; text-align: center; }
+.col-cost { width: 15%; text-align: right; }
+.col-total { width: 16%; text-align: right; }
+
+/* Text Alignment Classes */
+.text-center {
+    text-align: center !important;
+}
+
+.text-right {
+    text-align: right !important;
+}
+
+.text-left {
+    text-align: left !important;
+}
+
+/* Typography Details */
+.variant-name {
+    font-weight: bold;
+    color: #24352b;
+    font-size: 11px;
+}
+
+.sku {
+    margin-top: 2px;
+    color: #668073;
+    font-size: 9px;
+}
+
+.item-sku {
+    color: #4f6f5d;
+    font-size: 9.5px;
+    word-break: break-all; /* Prevents long SKUs from breaking layout */
+}
+
+.item-row-index {
+    color: #668073;
+    font-size: 9.5px;
+    text-align: center;
+}
+
+.item-total-cost {
+    color: #173d29;
+}

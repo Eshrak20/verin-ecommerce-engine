@@ -1,0 +1,31 @@
+.meta-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+}
+
+.meta-table td {
+    width: 50%;
+    vertical-align: top;
+}
+
+.meta-title {
+    margin-bottom: 5px;
+    color: #4f6f5d;
+    font-size: 9px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.meta-value {
+    color: #173d29;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+.meta-secondary {
+    margin-top: 2px;
+    color: #4f6f5d;
+    font-size: 10px;
+}

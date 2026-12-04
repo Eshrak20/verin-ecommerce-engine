@@ -1,0 +1,138 @@
+/* Centered email and theme toggle */
+.admin-navbar-center {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    max-width: 45%;
+    min-width: 0;
+}
+
+/* Email badge: light mode */
+.admin-navbar-email {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    min-width: 0;
+    max-width: 100%;
+    padding: 7px 12px;
+
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 999px;
+    color: #166534;
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.admin-navbar-status {
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #22c55e;
+}
+
+.admin-navbar-email-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Small theme toggle */
+.admin-theme-toggle {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+
+    width: 32px;
+    height: 32px;
+    padding: 0;
+
+    border: 1px solid #bbf7d0;
+    border-radius: 10px;
+    background: #f0fdf4;
+    color: #15803d;
+
+    cursor: pointer;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        color 150ms ease;
+}
+
+.admin-theme-toggle:hover {
+    background: #dcfce7;
+}
+
+.admin-theme-toggle svg {
+    display: block;
+}
+
+.theme-icon-light {
+    display: none !important;
+}
+
+.theme-icon-dark {
+    display: block !important;
+}
+
+/* Dark mode */
+.dark .admin-navbar-email {
+    background: #052e16;
+    border-color: #166534;
+    color: #bbf7d0;
+}
+
+.dark .admin-navbar-status {
+    background: #4ade80;
+}
+
+.dark .admin-theme-toggle {
+    background: #052e16;
+    border-color: #166534;
+    color: #86efac;
+}
+
+.dark .admin-theme-toggle:hover {
+    background: #14532d;
+}
+
+/* Show sun in dark mode: clicking switches to light */
+.dark .theme-icon-dark {
+    display: none !important;
+}
+
+.dark .theme-icon-light {
+    display: block !important;
+}
+
+/* Responsive layout */
+@media (max-width: 768px) {
+    .admin-navbar-center {
+        position: static;
+        transform: none;
+        max-width: 55%;
+        margin-inline: auto;
+    }
+
+    .admin-navbar-email {
+        padding: 6px 9px;
+        font-size: 11px;
+    }
+
+    .admin-theme-toggle {
+        width: 29px;
+        height: 29px;
+        border-radius: 8px;
+    }
+}

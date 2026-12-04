@@ -1,0 +1,35 @@
+<?php
+
+use App\Http\Controllers\Api\CartController;
+use App\Http\Controllers\Api\V1\ProductReviewController;
+use App\Http\Controllers\Api\V1\WishlistController;
+use Illuminate\Support\Facades\Route;
+
+// Wishlist Routes
+Route::controller(WishlistController::class)->group(function () {
+    Route::get('/wishlist', 'index')->name('wishlist.index');
+    Route::get('/wishlist/count', 'count')->name('wishlist.count');
+    Route::delete('/wishlist', 'clear')->name('wishlist.clear');
+
+    Route::get('/products/{slug}/wishlist', 'show')->name('products.wishlist.show');
+    Route::post('/products/{slug}/wishlist', 'store')->name('products.wishlist.store');
+    Route::delete('/products/{slug}/wishlist', 'destroy')->name('products.wishlist.destroy');
+});
+
+// Cart Routes
+Route::prefix('cart')
+    ->controller(CartController::class)
+    ->group(function () {
+        Route::get('/', 'index');
+        Route::post('/items', 'store');
+        Route::patch('/items/{item}', 'update');
+        Route::delete('/items/{item}', 'destroy');
+        Route::delete('/', 'clear');
+    });
+
+// Protected Product Review Store (Throttled)
+Route::controller(ProductReviewController::class)->group(function () {
+    Route::post('/products/{slug}/reviews', 'store')
+        ->middleware('throttle:10,1')
+        ->name('products.reviews.store');
+});

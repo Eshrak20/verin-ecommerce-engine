@@ -1,0 +1,104 @@
+
+.error-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.error-action {
+    display: flex;
+    min-height: 49px;
+    align-items: center;
+    gap: 12px;
+    padding: 0 15px;
+    border: 1px solid rgba(125, 255, 179, 0.14);
+    border-radius: 12px;
+    background: rgba(125, 255, 179, 0.025);
+    color: var(--muted);
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+        background 200ms ease,
+        border-color 200ms ease,
+        color 200ms ease,
+        transform 200ms ease,
+        box-shadow 200ms ease;
+}
+
+.error-action > i:first-child {
+    width: 17px;
+    flex: 0 0 17px;
+    color: var(--green);
+    text-align: center;
+}
+
+.error-action > span {
+    flex: 1;
+}
+
+.error-action-primary {
+    border-color: rgba(61, 252, 143, 0.45);
+    background: linear-gradient(
+        110deg,
+        rgba(15, 159, 88, 0.92),
+        rgba(13, 112, 70, 0.88)
+    );
+    color: #effff5;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.1),
+        0 8px 24px rgba(15, 159, 88, 0.12);
+}
+
+.error-action-primary > i:first-child,
+.error-action-primary .error-action-end {
+    color: #e9fff2;
+}
+
+.error-action-primary:hover {
+    transform: translateY(-2px);
+    border-color: var(--green);
+    background: linear-gradient(
+        110deg,
+        #0f9f58,
+        #087b48
+    );
+    box-shadow: 0 10px 28px rgba(61, 252, 143, 0.17);
+}
+
+.error-action-secondary:hover {
+    transform: translateY(-1px);
+    border-color: rgba(125, 255, 179, 0.34);
+    background: rgba(125, 255, 179, 0.065);
+    color: var(--text);
+}
+
+.error-action-secondary:hover > i:first-child {
+    color: var(--green-strong);
+}
+
+.error-action-end {
+    margin-left: auto;
+    font-size: 11px;
+}
+
+.error-action-external {
+    margin-left: auto;
+    color: var(--cyan);
+    font-size: 10px;
+}
+
+.error-action:active {
+    transform: translateY(0);
+}
+
+@media (max-width: 480px) {
+    .error-action {
+        min-height: 46px;
+        padding: 0 13px;
+    }
+}

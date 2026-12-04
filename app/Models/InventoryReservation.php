@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\InventoryReservationStatus;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class InventoryReservation extends Model
+{
+    protected $fillable = [
+        'variant_id',
+        'order_id',
+        'quantity',
+        'status',
+        'expires_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => InventoryReservationStatus::class,
+            'quantity' => 'decimal:3',
+            'expires_at' => 'datetime',
+        ];
+    }
+
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(Variant::class);
+    }
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class);
+    }
+}

@@ -1,0 +1,14 @@
+Add to existing App\Models\Order model if these methods are not already present:
+
+public function coupon(): BelongsTo
+{
+    return $this->belongsTo(\App\Models\Coupon::class);
+}
+
+public function couponUsages(): HasMany
+{
+    return $this->hasMany(\App\Models\CouponUsage::class);
+}
+
+Add `coupon_id`, `coupon_code` to Order::$fillable if your Order model uses $fillable.
+Do not overwrite your existing Order model.

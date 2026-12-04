@@ -1,0 +1,192 @@
+<?php
+
+namespace App\Filament\Resources\StockEntries\Tables;
+
+use App\Filament\Resources\StockEntries\StockEntryResource;
+use App\Models\StockEntry;
+use App\Services\StockEntryPostingService;
+use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
+use Filament\Notifications\Notification;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Illuminate\Support\Carbon;
+use RuntimeException;
+
+class StockEntriesTable
+{
+    /**
+     * Format a date and time consistently.
+     */
+    private static function formatDateTime(mixed $value): ?string
+    {
+        if (blank($value)) {
+            return null;
+        }
+
+        return Carbon::parse($value)->format('d M Y, h:i A');
+    }
+
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->defaultSort('created_at', 'desc')
+            ->columns([
+                TextColumn::make('id')
+                    ->label('Entry ID')
+                    ->alignCenter()
+                    ->copyable()
+                    ->copyMessage('Entry ID copied')
+                    ->copyMessageDuration(1500)
+                    ->sortable(),
+
+                TextColumn::make('reference_no')
+                    ->label('Reference No.')
+                    ->alignCenter()
+                    ->searchable()
+                    ->sortable()
+                    ->copyable()
+                    ->copyMessage('Reference number copied')
+                    ->copyMessageDuration(1500),
+
+                TextColumn::make('supplier.name')
+                    ->label('Supplier')
+                    ->searchable()
+                    ->sortable()
+                    ->placeholder('No supplier'),
+
+                TextColumn::make('challan_no')
+                    ->label('Challan No.')
+                    ->alignCenter()
+                    ->searchable()
+                    ->copyable()
+                    ->copyMessage('Challan number copied')
+                    ->copyMessageDuration(1500)
+                    ->placeholder('N/A'),
+
+                TextColumn::make('entry_date')
+                    ->label('Entry Date')
+                    ->alignCenter()
+                    ->date('d M Y')
+                    ->sortable(),
+
+                TextColumn::make('status')
+                    ->badge()
+                    ->alignCenter()
+                    ->color(fn(string $state): string => match ($state) {
+                        'draft' => 'warning',
+                        'posted' => 'success',
+                        default => 'gray',
+                    })
+                    ->sortable(),
+
+                TextColumn::make('items_count')
+                    ->counts('items')
+                    ->label('Items')
+                    ->alignCenter()
+                    ->sortable(),
+
+                TextColumn::make('creator.name')
+                    ->label('Created By')
+                    ->searchable()
+                    ->placeholder('Unknown user')
+                    ->description(
+                        fn(StockEntry $record): string =>
+                        $record->creator?->roles
+                            ?->pluck('name')
+                            ->implode(', ') ?: 'No role assigned'
+                    ),
+
+                TextColumn::make('created_at')
+                    ->label('Created At')
+                    ->alignCenter()
+                    ->formatStateUsing(
+                        fn($state): ?string => self::formatDateTime($state)
+                    )
+                    ->placeholder('Not available')
+                    ->sortable(),
+            ])
+            ->defaultSort('created_at', 'desc')
+            ->recordActions([
+                ViewAction::make()
+                    ->label('View')
+                    ->icon('heroicon-o-eye')
+                    ->url(
+                        fn(StockEntry $record): string =>
+                        StockEntryResource::getUrl(
+                            'view',
+                            ['record' => $record]
+                        )
+                    ),
+
+                EditAction::make()
+                    ->label('Edit')
+                    ->icon('heroicon-o-pencil')
+                    ->visible(
+                        fn(StockEntry $record): bool =>
+                        $record->status === 'draft'
+                    ),
+
+                Action::make('post')
+                    ->label('Post')
+                    ->icon('heroicon-o-check')
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->modalHeading('Post Stock Entry')
+                    ->modalDescription(
+                        'Posting this stock entry will update inventory quantities. This action cannot be undone.'
+                    )
+                    ->visible(
+                        fn(StockEntry $record): bool =>
+                        $record->status === 'draft'
+                    )
+                    ->action(function (
+                        StockEntry $record,
+                        StockEntryPostingService $postingService
+                    ): void {
+                        try {
+                            $postingService->post($record);
+
+                            Notification::make()
+                                ->title('Stock entry posted')
+                                ->success()
+                                ->send();
+                        } catch (RuntimeException $e) {
+                            Notification::make()
+                                ->title('Unable to post stock entry')
+                                ->body($e->getMessage())
+                                ->danger()
+                                ->send();
+                        }
+                    }),
+
+                DeleteAction::make()
+                    ->label('Delete')
+                    ->icon('heroicon-o-trash')
+                    ->visible(
+                        fn(StockEntry $record): bool =>
+                        $record->status === 'draft'
+                    ),
+
+                Action::make('invoice')
+                    ->label('PDF')
+                    ->icon('heroicon-o-document-arrow-down')
+                    ->color('info')
+                    ->tooltip('View Purchase Invoice')
+                    ->visible(
+                        fn(StockEntry $record): bool =>
+                        $record->status === 'posted'
+                    )
+                    ->url(
+                        fn(StockEntry $record): string =>
+                        route(
+                            'stock-entries.invoice',
+                            ['stockEntry' => $record]
+                        )
+                    )
+                    ->openUrlInNewTab(),
+            ]);
+    }
+}
