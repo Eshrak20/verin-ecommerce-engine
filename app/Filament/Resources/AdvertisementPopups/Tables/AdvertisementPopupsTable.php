@@ -19,7 +19,7 @@ class AdvertisementPopupsTable
             ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('title')->searchable(),
-                ImageColumn::make('image')->disk('public'),
+                ImageColumn::make('image'),
                 TextColumn::make('url')->label('URL')->limit(50),
                 TextColumn::make('start_delay')->suffix(' seconds')->sortable(),
                 TextColumn::make('stay_delay')->suffix(' seconds')->sortable(),

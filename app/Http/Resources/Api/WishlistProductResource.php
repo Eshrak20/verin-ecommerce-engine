@@ -2,8 +2,8 @@
 
 namespace App\Http\Resources\Api;
 
+use App\Services\CloudinaryService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class WishlistProductResource extends ProductCardResource
 {
@@ -16,7 +16,7 @@ class WishlistProductResource extends ProductCardResource
             $product['variant']['images'] = array_map(
                 fn (string $path): string => str_starts_with($path, 'https://') || str_starts_with($path, 'http://')
                     ? $path
-                    : Storage::disk('public')->url($path),
+                    : app(CloudinaryService::class)->url($path),
                 $product['variant']['images'],
             );
         }

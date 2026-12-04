@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Products\Schemas\Variant;
 
+use App\Filament\Forms\CloudinaryFileUpload;
 use Filament\Forms\Components\FileUpload;
 use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Str;
@@ -10,7 +11,7 @@ class VariantImageField
 {
     public static function make(): FileUpload
     {
-        return FileUpload::make('images')
+        return CloudinaryFileUpload::make('images')
             ->label('Variant Images')
             ->multiple()
             ->image()
@@ -27,7 +28,6 @@ class VariantImageField
 
                 return "Product/{$productFolder}/{$variantFolder}";
             })
-            ->disk('public')
             ->reorderable()
             ->appendFiles()
             ->columnSpanFull();

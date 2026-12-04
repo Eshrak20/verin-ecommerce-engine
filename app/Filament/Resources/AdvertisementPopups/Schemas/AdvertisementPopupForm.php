@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\AdvertisementPopups\Schemas;
 
-use Filament\Forms\Components\FileUpload;
+use App\Filament\Forms\CloudinaryFileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
@@ -16,11 +16,10 @@ class AdvertisementPopupForm
                 TextInput::make('title')
                     ->required()
                     ->maxLength(255),
-                FileUpload::make('image')
+                CloudinaryFileUpload::make('image')
                     ->required()
                     ->image()
                     ->directory('advertisement-popups')
-                    ->disk('public')
                     ->imageEditor()
                     ->imagePreviewHeight('200')
                     ->maxSize(2048),

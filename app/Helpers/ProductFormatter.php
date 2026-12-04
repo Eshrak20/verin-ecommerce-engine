@@ -4,15 +4,14 @@ namespace App\Helpers;
 
 use App\Models\Product;
 use App\Models\Variant;
+use App\Services\CloudinaryService;
 use App\Services\StockService;
-use Illuminate\Support\Facades\Storage;
 
 class ProductFormatter
 {
     public function __construct(
         private readonly StockService $stockService,
-    ) {
-    }
+    ) {}
 
     public function formatProductCard(
         Product $product,
@@ -20,11 +19,11 @@ class ProductFormatter
     ): ?array {
         $variant = $flashSaleOnly
             ? $product->variants->first(
-                fn(Variant $variant) => $variant->flashSales->isNotEmpty(),
+                fn (Variant $variant) => $variant->flashSales->isNotEmpty(),
             )
             : $product->variants->first();
 
-        if (!$variant) {
+        if (! $variant) {
             return null;
         }
 
@@ -119,7 +118,7 @@ class ProductFormatter
             ...$this->formatFlashSale($flashSale),
 
             'attributes' => $variant->attributeValues
-                ->map(fn($attributeValue) => [
+                ->map(fn ($attributeValue) => [
                     'name' => $attributeValue->attribute?->name,
                     'value' => $attributeValue->value,
                     'unit' => $attributeValue->unit?->symbol,
@@ -152,10 +151,10 @@ class ProductFormatter
             'flash_sale_name' => $flashSale?->name,
 
             'flash_sale_starts_at' => $flashSale?->starts_at
-                    ?->toIso8601String(),
+                ?->toIso8601String(),
 
             'flash_sale_ends_at' => $flashSale?->ends_at
-                    ?->toIso8601String(),
+                ?->toIso8601String(),
 
             'flash_sale_quantity_limit' => $quantityLimit !== null
                 ? (float) $quantityLimit
@@ -183,16 +182,16 @@ class ProductFormatter
             ? $sharedImages
             : ($variant->images ?? []);
 
-        if (!is_array($images)) {
+        if (! is_array($images)) {
             return [];
         }
 
         return collect($images)
-            ->filter(fn($image) => is_string($image) && $image !== '')
+            ->filter(fn ($image) => is_string($image) && $image !== '')
             ->map(
-                fn(string $image) => preg_match('/^https?:\/\//i', $image)
+                fn (string $image) => preg_match('/^https?:\/\//i', $image)
                     ? $image
-                    : Storage::disk('public')->url($image),
+                    : app(CloudinaryService::class)->url($image),
             )
             ->values()
             ->all();

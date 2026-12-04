@@ -2,8 +2,7 @@
 
 namespace App\Filament\Resources\SubCategories\Schemas;
 
-use App\Models\Category;
-use Filament\Forms\Components\FileUpload;
+use App\Filament\Forms\CloudinaryFileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -41,10 +40,9 @@ class SubCategoryForm
                     ->unique(ignoreRecord: true)
                     ->maxLength(255),
 
-                FileUpload::make('image')
+                CloudinaryFileUpload::make('image')
                     ->label('Subcategory Image')
                     ->image()
-                    ->disk('public')
                     ->directory('sub-categories')
                     ->imageEditor()
                     ->imagePreviewHeight('200')

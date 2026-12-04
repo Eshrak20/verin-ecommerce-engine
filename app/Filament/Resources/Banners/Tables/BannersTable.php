@@ -20,8 +20,7 @@ class BannersTable
                 TextColumn::make('banner_name')
                     ->searchable(),
 
-                ImageColumn::make('banner_image')
-                    ->disk('public'),
+                ImageColumn::make('banner_image'),
 
                 IconColumn::make('is_active')
                     ->boolean(),

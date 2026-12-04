@@ -2,12 +2,12 @@
 
 namespace App\Filament\Resources\Products\RelationManagers;
 
+use App\Filament\Forms\CloudinaryFileUpload;
 use App\Models\AttributeValue;
 use App\Models\ProductColorGallery;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
@@ -32,31 +32,28 @@ class ColorGalleriesRelationManager extends RelationManager
                 ->options(fn () => AttributeValue::query()
                     ->with('attribute')
                     ->where('is_active', true)
-                    ->whereHas('attribute', fn ($query) =>
-                        $query->whereRaw('LOWER(name) = ?', ['color'])
+                    ->whereHas('attribute', fn ($query) => $query->whereRaw('LOWER(name) = ?', ['color'])
                     )
                     ->get()
                     ->mapWithKeys(fn (AttributeValue $value) => [
                         $value->id => $value->value,
                     ])
                     ->all())
-                ->disabled(fn (?ProductColorGallery $record) =>
-                    $record !== null
+                ->disabled(fn (?ProductColorGallery $record) => $record !== null
                 )
                 ->unique(ignoreRecord: true),
 
-            FileUpload::make('images')
+            CloudinaryFileUpload::make('images')
                 ->label('Color Images')
                 ->multiple()
                 ->image()
                 ->reorderable()
-                ->disk('public')
                 ->directory(function (): string {
                     $product = $this->getOwnerRecord();
 
                     return 'Product/'
-                        . Str::slug($product->slug ?: 'product')
-                        . '/Colors';
+                        .Str::slug($product->slug ?: 'product')
+                        .'/Colors';
                 })
                 ->columnSpanFull(),
         ]);
@@ -73,7 +70,6 @@ class ColorGalleriesRelationManager extends RelationManager
 
                 ImageColumn::make('images')
                     ->label('Gallery')
-                    ->disk('public')
                     ->stacked()
                     ->limit(5),
 

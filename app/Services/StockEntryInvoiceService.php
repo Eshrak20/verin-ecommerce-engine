@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Setting;
 use App\Models\StockEntry;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 class StockEntryInvoiceService
@@ -51,7 +50,7 @@ class StockEntryInvoiceService
             ) ?: 'info@example.com',
 
             'logo' => $logoPath
-                ? Storage::disk('public')->path($logoPath)
+                ? app(CloudinaryService::class)->url($logoPath)
                 : null,
         ];
 

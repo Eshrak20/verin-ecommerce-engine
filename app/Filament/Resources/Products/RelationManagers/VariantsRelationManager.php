@@ -3,17 +3,6 @@
 namespace App\Filament\Resources\Products\RelationManagers;
 
 use App\Filament\Resources\Products\Schemas\VariantForm;
-use Filament\Actions\CreateAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
-use Filament\Resources\RelationManagers\RelationManager;
-use Filament\Schemas\Schema;
-use Filament\Tables\Columns\IconColumn;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-
-
 use App\Models\AttributeValue;
 use App\Models\Unit;
 use App\Models\Variant;
@@ -21,11 +10,20 @@ use App\Services\Product\VariantCombinationGenerator;
 use App\Services\StockService;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\CreateAction;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
+use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 
 class VariantsRelationManager extends RelationManager
@@ -47,7 +45,7 @@ class VariantsRelationManager extends RelationManager
     {
         return $table
             ->modifyQueryUsing(
-                fn(Builder $query) => $query
+                fn (Builder $query) => $query
                     ->with([
                         'attributeValues.attribute',
                         'unit',
@@ -96,8 +94,7 @@ class VariantsRelationManager extends RelationManager
                 TextColumn::make('current_stock')
                     ->label('Current Stock')
                     ->state(
-                        fn(Variant $record): int =>
-                        app(StockService::class)->getStock($record)
+                        fn (Variant $record): int => app(StockService::class)->getStock($record)
                     )
                     ->numeric()
                     ->badge()
@@ -106,8 +103,7 @@ class VariantsRelationManager extends RelationManager
                 TextColumn::make('reserved_stock')
                     ->label('Reserved')
                     ->state(
-                        fn(Variant $record): int =>
-                        app(StockService::class)->getReservedStock($record)
+                        fn (Variant $record): int => app(StockService::class)->getReservedStock($record)
                     )
                     ->numeric()
                     ->badge()
@@ -116,14 +112,12 @@ class VariantsRelationManager extends RelationManager
                 TextColumn::make('available_stock')
                     ->label('Available Stock')
                     ->state(
-                        fn(Variant $record): int =>
-                        app(StockService::class)->getAvailableStock($record)
+                        fn (Variant $record): int => app(StockService::class)->getAvailableStock($record)
                     )
                     ->numeric()
                     ->badge()
                     ->color(
-                        fn($state): string =>
-                        (int) $state > 0 ? 'success' : 'danger'
+                        fn ($state): string => (int) $state > 0 ? 'success' : 'danger'
                     ),
 
                 IconColumn::make('status')
@@ -137,7 +131,6 @@ class VariantsRelationManager extends RelationManager
                     ->toggleable(isToggledHiddenByDefault: true),
                 ImageColumn::make('productColorGallery.images')
                     ->label('Color Gallery')
-                    ->disk('public')
                     ->stacked()
                     ->limit(3),
             ])
@@ -158,15 +151,15 @@ class VariantsRelationManager extends RelationManager
                             ->multiple()
                             ->searchable()
                             ->required()
-                            ->options(fn() => AttributeValue::query()
+                            ->options(fn () => AttributeValue::query()
                                 ->with('attribute')
                                 ->where('is_active', true)
                                 ->orderBy('attribute_id')
                                 ->orderBy('value')
                                 ->get()
-                                ->mapWithKeys(fn(AttributeValue $value) => [
+                                ->mapWithKeys(fn (AttributeValue $value) => [
                                     $value->id => $value->attribute->name
-                                        . ': ' . $value->value,
+                                        .': '.$value->value,
                                 ])
                                 ->all())
                             ->helperText(
@@ -183,7 +176,7 @@ class VariantsRelationManager extends RelationManager
 
                         Select::make('unit_id')
                             ->label('Unit')
-                            ->options(fn() => Unit::query()
+                            ->options(fn () => Unit::query()
                                 ->orderBy('name')
                                 ->pluck('name', 'id')
                                 ->all())
@@ -192,7 +185,7 @@ class VariantsRelationManager extends RelationManager
                     ])
                     ->action(function (
                         array $data,
-                        \App\Filament\Resources\Products\RelationManagers\VariantsRelationManager $livewire,
+                        VariantsRelationManager $livewire,
                     ): void {
                         try {
                             $result = app(VariantCombinationGenerator::class)->generate(
@@ -208,7 +201,7 @@ class VariantsRelationManager extends RelationManager
                                 ->title('Variant generation completed')
                                 ->body(
                                     "Created: {$result['created']}. "
-                                        . "Skipped existing: {$result['skipped']}."
+                                        ."Skipped existing: {$result['skipped']}."
                                 )
                                 ->success()
                                 ->send();
@@ -229,8 +222,7 @@ class VariantsRelationManager extends RelationManager
                     ->createAnother(false)
                     ->after(function (Variant $record): void {
                         $record->syncColorGallery();
-                    })
-
+                    }),
 
             ])
 
@@ -241,7 +233,6 @@ class VariantsRelationManager extends RelationManager
                     ->after(function (Variant $record): void {
                         $record->syncColorGallery();
                     }),
-
 
                 DeleteAction::make(),
             ])

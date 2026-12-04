@@ -2,11 +2,13 @@
 
 namespace App\Traits;
 
-use Illuminate\Support\Facades\Storage;
+use App\Services\CloudinaryService;
 use Illuminate\Support\Str;
 
 trait HasImageUrls
 {
+    use DeletesCloudinaryMedia;
+
     public function toArray(): array
     {
         $attributes = parent::toArray();
@@ -93,7 +95,7 @@ trait HasImageUrls
 
             if (is_array($value)) {
                 $attributes[$field] = array_map(
-                    fn($path) => is_string($path) && filled($path)
+                    fn ($path) => is_string($path) && filled($path)
                         ? $this->imageUrl($path)
                         : $path,
                     $value
@@ -123,7 +125,7 @@ trait HasImageUrls
                         $items[$index],
                         $nestedField,
                         array_map(
-                            fn($image) => is_string($image) && filled($image)
+                            fn ($image) => is_string($image) && filled($image)
                                 ? $this->imageUrl($image)
                                 : $image,
                             $path
@@ -155,7 +157,7 @@ trait HasImageUrls
                 $attributes,
                 $field,
                 array_map(
-                    fn($image) => is_string($image) && filled($image)
+                    fn ($image) => is_string($image) && filled($image)
                         ? $this->imageUrl($image)
                         : $image,
                     $path
@@ -183,6 +185,6 @@ trait HasImageUrls
             return $path;
         }
 
-        return Storage::disk('public')->url($path);
+        return app(CloudinaryService::class)->url($path);
     }
 }

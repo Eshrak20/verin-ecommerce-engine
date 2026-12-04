@@ -20,7 +20,6 @@ class CategoriesTable
             ->columns([
                 ImageColumn::make('image')
                     ->label('Image')
-                    ->disk('public')
                     ->square(),
 
                 TextColumn::make('name')

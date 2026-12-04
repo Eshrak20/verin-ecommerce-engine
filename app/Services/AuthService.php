@@ -9,13 +9,15 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class AuthService
 {
-    public function __construct(private readonly OtpService $otpService) {}
+    public function __construct(
+        private readonly OtpService $otpService,
+        private readonly CloudinaryService $cloudinary,
+    ) {}
 
     /**
      * @param  array{name: string, email: string, password: string}  $data
@@ -137,11 +139,7 @@ class AuthService
 
         try {
             if (isset($data['avatar'])) {
-                $avatarPath = $data['avatar']->store('avatars', 'public');
-
-                if ($avatarPath === false) {
-                    throw new \RuntimeException('Unable to store profile photo.');
-                }
+                $avatarPath = $this->cloudinary->store($data['avatar'], 'avatars');
             }
 
             DB::transaction(function () use ($user, $data, $avatarPath, &$oldAvatar): void {
@@ -168,15 +166,15 @@ class AuthService
             });
         } catch (\Throwable $exception) {
             if (is_string($avatarPath)) {
-                Storage::disk('public')->delete($avatarPath);
+                $this->cloudinary->delete($avatarPath);
             }
 
             throw $exception;
         }
 
-        if (is_string($oldAvatar) && str_starts_with($oldAvatar, 'avatars/') && $oldAvatar !== $avatarPath) {
+        if (is_string($oldAvatar) && $oldAvatar !== $avatarPath) {
             try {
-                Storage::disk('public')->delete($oldAvatar);
+                $this->cloudinary->delete($oldAvatar);
             } catch (\Throwable $exception) {
                 report($exception);
             }
@@ -291,7 +289,7 @@ class AuthService
             $profile['avatar_url'] = filled($avatar)
                 ? (str_starts_with($avatar, 'https://') || str_starts_with($avatar, 'http://')
                     ? $avatar
-                    : Storage::disk('public')->url($avatar))
+                    : $this->cloudinary->url($avatar))
                 : null;
         }
 

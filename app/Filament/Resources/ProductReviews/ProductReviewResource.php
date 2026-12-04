@@ -5,6 +5,7 @@ namespace App\Filament\Resources\ProductReviews;
 use App\Filament\Resources\Concerns\RequiresResourcePermission;
 use App\Filament\Resources\ProductReviews\Pages\ManageProductReviews;
 use App\Models\ProductReview;
+use App\Services\CloudinaryService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -19,7 +20,6 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 class ProductReviewResource extends Resource
 {
@@ -55,7 +55,7 @@ class ProductReviewResource extends Resource
             TextEntry::make('product.name')->label('Product'),
             TextEntry::make('rating')->suffix(' / 5'),
             TextEntry::make('review')->columnSpanFull(),
-            ImageEntry::make('files')->disk('public')->visibility('public')->imageHeight(200)->columnSpanFull(),
+            ImageEntry::make('files')->imageHeight(200)->columnSpanFull(),
             TextEntry::make('approved_at')->dateTime()->placeholder('Pending approval'),
             TextEntry::make('approver.name')->label('Approved by'),
         ]);
@@ -93,7 +93,7 @@ class ProductReviewResource extends Resource
                         ]);
                     }),
                 DeleteAction::make()->authorize(fn (ProductReview $record): bool => static::canViewAny() && static::canDelete($record))->after(function (ProductReview $record): void {
-                    Storage::disk('public')->delete($record->files ?? []);
+                    app(CloudinaryService::class)->delete($record->files ?? []);
                 }),
             ]);
     }

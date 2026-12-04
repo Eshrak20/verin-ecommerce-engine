@@ -5,12 +5,15 @@ namespace App\Services\Product;
 use App\Models\Product;
 use App\Models\ProductReview;
 use App\Models\User;
+use App\Services\CloudinaryService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
+
 class ProductReviewService
 {
+    public function __construct(private readonly CloudinaryService $cloudinary) {}
 
     public function submit(
         Product $product,
@@ -22,10 +25,7 @@ class ProductReviewService
         try {
             // Store uploaded images and collect their paths.
             foreach ($data['files'] ?? [] as $file) {
-                $storedFiles[] = $file->store(
-                    "product-reviews/{$product->id}",
-                    'public'
-                );
+                $storedFiles[] = $this->cloudinary->store($file, "product-reviews/{$product->id}");
             }
 
             return DB::transaction(function () use (
@@ -46,16 +46,15 @@ class ProductReviewService
         } catch (Throwable $exception) {
             // Remove uploaded images if review creation fails.
             if (! empty($storedFiles)) {
-                Storage::disk('public')->delete($storedFiles);
+                $this->cloudinary->delete($storedFiles);
             }
 
             throw $exception;
         }
     }
 
-
     public function ratingSummaries(
-        \Illuminate\Support\Collection $products
+        Collection $products
     ): array {
         $productIds = $products->modelKeys();
 
@@ -71,7 +70,7 @@ class ProductReviewService
             ->selectRaw('COALESCE(ROUND(AVG(rating), 2), 0) as avg_rating')
             ->groupBy('product_id')
             ->get()
-            ->mapWithKeys(fn($review) => [
+            ->mapWithKeys(fn ($review) => [
                 $review->product_id => [
                     'total_review' => (int) $review->total_review,
                     'avg_rating' => (float) $review->avg_rating,
@@ -85,12 +84,11 @@ class ProductReviewService
         return Product::query()
             ->when(
                 is_int($identifier),
-                fn($query) => $query->where('id', $identifier),
-                fn($query) => $query->where('slug', $identifier),
+                fn ($query) => $query->where('id', $identifier),
+                fn ($query) => $query->where('slug', $identifier),
             )
             ->firstOrFail();
     }
-
 
     private function publishedReviews(Product $product)
     {
@@ -138,12 +136,10 @@ class ProductReviewService
         ];
     }
 
-
     public function averageRating(int|string $identifier): float
     {
         return $this->ratingSummary($identifier)['avg_rating'];
     }
-
 
     public function totalReviews(int|string $identifier): int
     {
@@ -174,7 +170,7 @@ class ProductReviewService
             $profilePhoto = str_starts_with($avatar, 'https://')
                 || str_starts_with($avatar, 'http://')
                 ? $avatar
-                : Storage::disk('public')->url($avatar);
+                : app(CloudinaryService::class)->url($avatar);
         }
 
         return [
@@ -184,7 +180,7 @@ class ProductReviewService
             'rating' => $review->rating,
             'review' => $review->review,
             'files' => array_map(
-                fn(string $path): string => Storage::disk('public')->url($path),
+                fn (string $path): string => app(CloudinaryService::class)->url($path),
                 $review->files ?? [],
             ),
             'created_at' => $review->created_at?->toISOString(),

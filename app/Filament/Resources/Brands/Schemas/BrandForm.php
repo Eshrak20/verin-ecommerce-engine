@@ -2,8 +2,8 @@
 
 namespace App\Filament\Resources\Brands\Schemas;
 
+use App\Filament\Forms\CloudinaryFileUpload;
 use App\Models\SubCategory;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -76,10 +76,9 @@ class BrandForm
                     ->unique(ignoreRecord: true)
                     ->maxLength(255),
 
-                FileUpload::make('logo')
+                CloudinaryFileUpload::make('logo')
                     ->label('Brand Logo')
                     ->image()
-                    ->disk('public')
                     ->directory('brands')
                     ->imageEditor()
                     ->imagePreviewHeight('200')

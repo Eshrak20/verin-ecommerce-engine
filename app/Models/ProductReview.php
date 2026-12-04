@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\DeletesCloudinaryMedia;
 use Database\Factories\ProductReviewFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,10 +10,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProductReview extends Model
 {
+    use DeletesCloudinaryMedia;
+
     /** @use HasFactory<ProductReviewFactory> */
     use HasFactory;
 
     protected $fillable = ['product_id', 'user_id', 'rating', 'review', 'files'];
+
+    protected array $imageFields = ['files'];
 
     protected function casts(): array
     {

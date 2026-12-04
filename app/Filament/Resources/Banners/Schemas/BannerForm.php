@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Banners\Schemas;
 
-use Filament\Forms\Components\FileUpload;
+use App\Filament\Forms\CloudinaryFileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
@@ -15,12 +15,11 @@ class BannerForm
             ->components([
                 TextInput::make('banner_name')
                     ->required(),
-                FileUpload::make('banner_image')
+                CloudinaryFileUpload::make('banner_image')
                     ->label('Banner Image')
                     ->required()
                     ->image()
                     ->directory('banners')
-                    ->disk('public')
                     ->imageEditor()
                     ->imagePreviewHeight('200')
                     ->maxSize(2048)

@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Categories\Schemas;
 
-use Filament\Forms\Components\FileUpload;
+use App\Filament\Forms\CloudinaryFileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
@@ -32,10 +32,9 @@ class CategoryForm
                     ->unique(ignoreRecord: true)
                     ->maxLength(255),
 
-                FileUpload::make('image')
+                CloudinaryFileUpload::make('image')
                     ->label('Category Image')
                     ->image()
-                    ->disk('public')
                     ->directory('categories')
                     ->imageEditor()
                     ->imagePreviewHeight('200')

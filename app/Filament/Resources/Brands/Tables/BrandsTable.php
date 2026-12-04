@@ -21,7 +21,6 @@ class BrandsTable
             ->columns([
                 ImageColumn::make('logo')
                     ->label('Logo')
-                    ->disk('public')
                     ->circular(),
 
                 TextColumn::make('name')

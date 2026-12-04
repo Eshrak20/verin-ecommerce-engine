@@ -2,11 +2,10 @@
 
 namespace App\Filament\Resources\Settings\Schemas;
 
-use Filament\Forms\Components\BaseFileUpload;
+use App\Filament\Forms\CloudinaryFileUpload;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -154,23 +153,10 @@ class SettingForm
 
     private static function publicImageUpload(string $name, string $directory, int $maxSize = 2048): FileUpload
     {
-        return FileUpload::make($name)
+        return CloudinaryFileUpload::make($name)
             ->image()
-            ->disk('public')
-            ->visibility('public')
             ->directory($directory)
             ->imageEditor()
-            ->maxSize($maxSize)
-            ->getUploadedFileUsing(function (BaseFileUpload $component, string $file, string|array|null $storedFileNames): ?array {
-                $uploadedFile = $component->getUploadedFile($file, $storedFileNames);
-
-                if ($uploadedFile === null) {
-                    return null;
-                }
-
-                $uploadedFile['url'] = '/storage/' . ltrim($file, '/');
-
-                return $uploadedFile;
-            });
+            ->maxSize($maxSize);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Traits\DeletesCloudinaryMedia;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -10,6 +11,10 @@ use Illuminate\Validation\ValidationException;
 
 class ProductColorGallery extends Model
 {
+    use DeletesCloudinaryMedia;
+
+    protected array $imageFields = ['images'];
+
     protected $fillable = [
         'product_id',
         'attribute_value_id',
@@ -34,8 +39,7 @@ class ProductColorGallery extends Model
                 strtolower($value->attribute?->name ?? '') !== 'color'
             ) {
                 throw ValidationException::withMessages([
-                    'attribute_value_id' =>
-                        'Choose an attribute value belonging to the Color attribute.',
+                    'attribute_value_id' => 'Choose an attribute value belonging to the Color attribute.',
                 ]);
             }
         });
@@ -44,11 +48,10 @@ class ProductColorGallery extends Model
             DB::transaction(function () use ($gallery): void {
                 Variant::query()
                     ->where('product_id', $gallery->product_id)
-                    ->whereHas('attributeValues', fn ($query) =>
-                        $query->where(
-                            'attribute_values.id',
-                            $gallery->attribute_value_id
-                        )
+                    ->whereHas('attributeValues', fn ($query) => $query->where(
+                        'attribute_values.id',
+                        $gallery->attribute_value_id
+                    )
                     )
                     ->update([
                         'product_color_gallery_id' => $gallery->id,
