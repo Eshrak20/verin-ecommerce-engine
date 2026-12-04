@@ -15,12 +15,7 @@ return new class extends Migration
                 ->constrained('variants')
                 ->cascadeOnDelete();
 
-            $table->foreignId('order_id')
-                ->nullable()
-                ->constrained('orders')
-                ->nullOnDelete();
-
-            // Supports fractional inventory quantities (e.g. 1.250).
+            // Supports fractional inventory quantities.
             $table->decimal('quantity', 15, 3);
 
             $table->string('status')->default('reserved');
