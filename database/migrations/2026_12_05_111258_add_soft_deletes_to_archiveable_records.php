@@ -1,0 +1,46 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        foreach ([
+            'stock_entries',
+            'stock_adjustments',
+            'inventory_reservations',
+            'payments',
+            'orders',
+            'product_reviews',
+        ] as $tableName) {
+            if (Schema::hasTable($tableName)) {
+                Schema::table($tableName, fn (Blueprint $table) => $table->softDeletes());
+            }
+        }
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        foreach ([
+            'product_reviews',
+            'orders',
+            'payments',
+            'inventory_reservations',
+            'stock_adjustments',
+            'stock_entries',
+        ] as $tableName) {
+            if (Schema::hasTable($tableName)) {
+                Schema::table($tableName, fn (Blueprint $table) => $table->dropSoftDeletes());
+            }
+        }
+    }
+};

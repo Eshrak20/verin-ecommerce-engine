@@ -9,13 +9,17 @@ use App\Models\User;
 use App\Services\StockAdjustmentApprovalService;
 use App\Support\Rbac\AuthorizesPermissions;
 use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
@@ -148,6 +152,11 @@ class StockAdjustmentsTable
                     ])
             )
             ->filters([
+                TrashedFilter::make()
+                    ->label('Archived adjustments')
+                    ->trueLabel('Include archived adjustments')
+                    ->falseLabel('Only archived adjustments'),
+
                 SelectFilter::make('status')
                     ->label('Status')
                     ->options([
@@ -291,8 +300,16 @@ class StockAdjustmentsTable
                     ),
             ])
             ->toolbarActions([
-                // Intentionally no bulk-delete action.
-                // Deletion must not bypass adjustment status rules.
+                BulkActionGroup::make([
+                    DeleteBulkAction::make()
+                        ->label('Archive selected adjustments')
+                        ->modalHeading('Archive selected stock adjustments')
+                        ->modalDescription('Hide the selected adjustments from the main list while keeping their history.')
+                        ->modalSubmitActionLabel('Archive'),
+                    RestoreBulkAction::make()
+                        ->label('Restore selected adjustments')
+                        ->modalHeading('Restore selected stock adjustments'),
+                ]),
             ]);
     }
 }

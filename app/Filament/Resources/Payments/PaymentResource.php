@@ -12,6 +12,9 @@ use App\Services\Integration\IntegrationSettingsService;
 use App\Services\Payment\ManualPaymentReviewService;
 use App\Support\Rbac\AuthorizesPermissions;
 use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -23,6 +26,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -217,6 +221,11 @@ class PaymentResource extends Resource
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
+                TrashedFilter::make()
+                    ->label('Archived payments')
+                    ->trueLabel('Include archived payments')
+                    ->falseLabel('Only archived payments'),
+
                 SelectFilter::make('status')
                     ->options(
                         collect(PaymentStatus::cases())
@@ -347,6 +356,18 @@ class PaymentResource extends Resource
                             ->success()
                             ->send();
                     }),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make()
+                        ->label('Archive selected payments')
+                        ->modalHeading('Archive selected payments')
+                        ->modalDescription('Hide the selected payments from the main list while keeping their transaction history.')
+                        ->modalSubmitActionLabel('Archive'),
+                    RestoreBulkAction::make()
+                        ->label('Restore selected payments')
+                        ->modalHeading('Restore selected payments'),
+                ]),
             ]);
     }
 

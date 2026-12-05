@@ -16,13 +16,17 @@ use App\Services\Order\OrderStatusService;
 use App\Services\Payment\ManualPaymentReviewService;
 use App\Support\Rbac\AuthorizesPermissions;
 use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -143,6 +147,11 @@ class OrdersTable
                     ->sortable(),
             ])
             ->filters([
+                TrashedFilter::make()
+                    ->label('Archived orders')
+                    ->trueLabel('Include archived orders')
+                    ->falseLabel('Only archived orders'),
+
                 SelectFilter::make('customer_type')
                     ->label('Customer Type')
                     ->options(['guest' => 'Guest', 'registered' => 'Registered'])
@@ -389,6 +398,18 @@ class OrdersTable
                         }
                     }),
                 EditAction::make(),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make()
+                        ->label('Archive selected orders')
+                        ->modalHeading('Archive selected orders')
+                        ->modalDescription('Hide the selected orders from the main list while keeping their full history.')
+                        ->modalSubmitActionLabel('Archive'),
+                    RestoreBulkAction::make()
+                        ->label('Restore selected orders')
+                        ->modalHeading('Restore selected orders'),
+                ]),
             ])
             ->defaultSort('created_at', 'desc');
     }

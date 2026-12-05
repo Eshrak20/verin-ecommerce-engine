@@ -6,10 +6,13 @@ use App\Enums\StockAdjustmentReason;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
 
 class StockAdjustment extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'stock_entry_id',
         'reference_no',
@@ -21,7 +24,6 @@ class StockAdjustment extends Model
         'approved_by',
     ];
 
-
     protected function casts(): array
     {
         return [
@@ -29,6 +31,7 @@ class StockAdjustment extends Model
             'approved_at' => 'datetime',
         ];
     }
+
     public function stockEntry(): BelongsTo
     {
         return $this->belongsTo(StockEntry::class);

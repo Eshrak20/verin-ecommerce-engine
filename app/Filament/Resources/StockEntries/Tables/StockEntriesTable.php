@@ -6,11 +6,15 @@ use App\Filament\Resources\StockEntries\StockEntryResource;
 use App\Models\StockEntry;
 use App\Services\StockEntryPostingService;
 use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Carbon;
 use RuntimeException;
@@ -75,7 +79,7 @@ class StockEntriesTable
                 TextColumn::make('status')
                     ->badge()
                     ->alignCenter()
-                    ->color(fn(string $state): string => match ($state) {
+                    ->color(fn (string $state): string => match ($state) {
                         'draft' => 'warning',
                         'posted' => 'success',
                         default => 'gray',
@@ -93,8 +97,7 @@ class StockEntriesTable
                     ->searchable()
                     ->placeholder('Unknown user')
                     ->description(
-                        fn(StockEntry $record): string =>
-                        $record->creator?->roles
+                        fn (StockEntry $record): string => $record->creator?->roles
                             ?->pluck('name')
                             ->implode(', ') ?: 'No role assigned'
                     ),
@@ -103,10 +106,16 @@ class StockEntriesTable
                     ->label('Created At')
                     ->alignCenter()
                     ->formatStateUsing(
-                        fn($state): ?string => self::formatDateTime($state)
+                        fn ($state): ?string => self::formatDateTime($state)
                     )
                     ->placeholder('Not available')
                     ->sortable(),
+            ])
+            ->filters([
+                TrashedFilter::make()
+                    ->label('Archived entries')
+                    ->trueLabel('Include archived entries')
+                    ->falseLabel('Only archived entries'),
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([
@@ -114,8 +123,7 @@ class StockEntriesTable
                     ->label('View')
                     ->icon('heroicon-o-eye')
                     ->url(
-                        fn(StockEntry $record): string =>
-                        StockEntryResource::getUrl(
+                        fn (StockEntry $record): string => StockEntryResource::getUrl(
                             'view',
                             ['record' => $record]
                         )
@@ -125,8 +133,7 @@ class StockEntriesTable
                     ->label('Edit')
                     ->icon('heroicon-o-pencil')
                     ->visible(
-                        fn(StockEntry $record): bool =>
-                        $record->status === 'draft'
+                        fn (StockEntry $record): bool => $record->status === 'draft'
                     ),
 
                 Action::make('post')
@@ -139,8 +146,7 @@ class StockEntriesTable
                         'Posting this stock entry will update inventory quantities. This action cannot be undone.'
                     )
                     ->visible(
-                        fn(StockEntry $record): bool =>
-                        $record->status === 'draft'
+                        fn (StockEntry $record): bool => $record->status === 'draft'
                     )
                     ->action(function (
                         StockEntry $record,
@@ -163,11 +169,14 @@ class StockEntriesTable
                     }),
 
                 DeleteAction::make()
-                    ->label('Delete')
+                    ->label('Archive')
                     ->icon('heroicon-o-trash')
+                    ->modalHeading('Archive stock entry')
+                    ->modalDescription('Hide this stock entry from the main list while keeping its history.')
+                    ->modalSubmitActionLabel('Archive')
+                    ->successNotificationTitle('Stock entry archived')
                     ->visible(
-                        fn(StockEntry $record): bool =>
-                        $record->status === 'draft'
+                        fn (StockEntry $record): bool => $record->status === 'draft'
                     ),
 
                 Action::make('invoice')
@@ -176,17 +185,27 @@ class StockEntriesTable
                     ->color('info')
                     ->tooltip('View Purchase Invoice')
                     ->visible(
-                        fn(StockEntry $record): bool =>
-                        $record->status === 'posted'
+                        fn (StockEntry $record): bool => $record->status === 'posted'
                     )
                     ->url(
-                        fn(StockEntry $record): string =>
-                        route(
+                        fn (StockEntry $record): string => route(
                             'stock-entries.invoice',
                             ['stockEntry' => $record]
                         )
                     )
                     ->openUrlInNewTab(),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make()
+                        ->label('Archive selected entries')
+                        ->modalHeading('Archive selected stock entries')
+                        ->modalDescription('Hide the selected entries from the main list while keeping their history.')
+                        ->modalSubmitActionLabel('Archive'),
+                    RestoreBulkAction::make()
+                        ->label('Restore selected entries')
+                        ->modalHeading('Restore selected stock entries'),
+                ]),
             ]);
     }
 }

@@ -10,6 +10,10 @@ trait DeletesCloudinaryMedia
     protected static function bootDeletesCloudinaryMedia(): void
     {
         static::deleting(function (object $model): void {
+            if (method_exists($model, 'isForceDeleting') && ! $model->isForceDeleting()) {
+                return;
+            }
+
             $files = [];
 
             foreach ($model->imageFields ?? [] as $field) {

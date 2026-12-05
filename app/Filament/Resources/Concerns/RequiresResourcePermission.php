@@ -33,6 +33,16 @@ trait RequiresResourcePermission
         return static::allows('delete');
     }
 
+    public static function canRestore(Model $record): bool
+    {
+        return static::allows('delete');
+    }
+
+    public static function canRestoreAny(): bool
+    {
+        return static::allows('delete');
+    }
+
     public static function canView(Model $record): bool
     {
         return static::allows('view');

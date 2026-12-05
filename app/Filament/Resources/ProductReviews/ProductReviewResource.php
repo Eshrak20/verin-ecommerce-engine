@@ -5,10 +5,13 @@ namespace App\Filament\Resources\ProductReviews;
 use App\Filament\Resources\Concerns\RequiresResourcePermission;
 use App\Filament\Resources\ProductReviews\Pages\ManageProductReviews;
 use App\Models\ProductReview;
-use App\Services\CloudinaryService;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -17,6 +20,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -75,7 +79,13 @@ class ProductReviewResource extends Resource
                 TextColumn::make('approved_at')->label('Approved')->dateTime()->placeholder('Pending')->sortable(),
                 TextColumn::make('created_at')->dateTime()->sortable(),
             ])
-            ->filters([TernaryFilter::make('approved_at')->label('Approved')->nullable()])
+            ->filters([
+                TrashedFilter::make()
+                    ->label('Archived reviews')
+                    ->trueLabel('Include archived reviews')
+                    ->falseLabel('Only archived reviews'),
+                TernaryFilter::make('approved_at')->label('Approved')->nullable(),
+            ])
             ->recordActions([
                 ViewAction::make()->authorize(fn (ProductReview $record): bool => static::canView($record)),
                 Action::make('approve')
@@ -92,9 +102,29 @@ class ProductReviewResource extends Resource
                             'approved_by' => auth()->id(),
                         ]);
                     }),
-                DeleteAction::make()->authorize(fn (ProductReview $record): bool => static::canViewAny() && static::canDelete($record))->after(function (ProductReview $record): void {
-                    app(CloudinaryService::class)->delete($record->files ?? []);
-                }),
+                DeleteAction::make()
+                    ->label('Archive')
+                    ->modalHeading('Archive review')
+                    ->modalDescription('Hide this review from the main list while keeping its images and history.')
+                    ->modalSubmitActionLabel('Archive')
+                    ->successNotificationTitle('Review archived')
+                    ->authorize(fn (ProductReview $record): bool => static::canViewAny() && static::canDelete($record)),
+                RestoreAction::make()
+                    ->label('Restore')
+                    ->successNotificationTitle('Review restored')
+                    ->authorize(fn (ProductReview $record): bool => static::canViewAny() && static::canDelete($record)),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make()
+                        ->label('Archive selected reviews')
+                        ->modalHeading('Archive selected reviews')
+                        ->modalDescription('Hide the selected reviews from the main list while keeping their images and history.')
+                        ->modalSubmitActionLabel('Archive'),
+                    RestoreBulkAction::make()
+                        ->label('Restore selected reviews')
+                        ->modalHeading('Restore selected reviews'),
+                ]),
             ]);
     }
 
