@@ -4,11 +4,14 @@ namespace App\Services;
 
 use App\Models\Setting;
 use App\Models\StockAdjustment;
+use App\Services\Pdf\PdfTheme;
 use Barryvdh\DomPDF\Facade\Pdf;
 use RuntimeException;
 
 class StockAdjustmentInvoiceService
 {
+    public function __construct(private PdfTheme $pdfTheme) {}
+
     public function generate(StockAdjustment $stockAdjustment): mixed
     {
         if ($stockAdjustment->status !== 'approved') {
@@ -35,6 +38,7 @@ class StockAdjustmentInvoiceService
                 'phone' => data_get($setting?->phones, '0.phone') ?: '+880 1XXX-XXXXXX',
                 'email' => data_get($setting?->emails, '0.email') ?: 'info@example.com',
             ],
+            'pdfCss' => $this->pdfTheme->css(),
         ])->setPaper('a4');
     }
 

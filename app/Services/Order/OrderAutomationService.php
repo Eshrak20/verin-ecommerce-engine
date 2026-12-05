@@ -31,13 +31,7 @@ class OrderAutomationService
 
     public function shouldRunFraudCheck(): bool
     {
-        $settings = $this->settings();
-
-        return $settings !== null
-            && (($settings->fraud_mode ?? null) === 'automatic'
-                || ($settings->fraud_mode ?? null) === null
-                && $settings->mode === AutomationMode::AUTOMATIC
-                && $settings->auto_fraud_check);
+        return $this->fraudCheckModeForNewOrder() === 'automatic';
     }
 
     public function fraudCheckModeForNewOrder(): string
@@ -45,6 +39,10 @@ class OrderAutomationService
         $settings = $this->settings();
 
         if (! $settings) {
+            return 'manual';
+        }
+
+        if ($settings->mode === AutomationMode::MANUAL) {
             return 'manual';
         }
 
@@ -65,6 +63,10 @@ class OrderAutomationService
             return 'manual';
         }
 
+        if ($settings->mode === AutomationMode::MANUAL) {
+            return 'manual';
+        }
+
         return $settings->courier_mode === 'automatic' && $this->activeProvider() !== null
             ? 'automatic'
             : ($settings->courier_mode === 'skipped' ? 'skipped' : 'manual');
@@ -75,7 +77,7 @@ class OrderAutomationService
         $settings = $this->settings();
 
         return $settings !== null
-            && ($settings->fraud_mode ?? null) === 'automatic'
+            && $this->fraudCheckModeForNewOrder() === 'automatic'
             && $settings->auto_confirm_orders;
     }
 
@@ -114,11 +116,7 @@ class OrderAutomationService
     {
         $settings = $this->settings();
 
-        if (
-            ! $settings
-            || ($settings->courier_mode ?? null) !== 'automatic'
-            || ! $settings->active_courier_provider_id
-        ) {
+        if (! $settings || $this->courierBookingModeForNewOrder() !== 'automatic') {
             return false;
         }
 

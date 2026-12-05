@@ -83,7 +83,7 @@ class PushNotificationService
             $adminUrl,
         );
 
-        $this->queueDelivery([], '🛍️ NEW ORDER RECEIVED!', Str::limit($message, 3900, '...'), [
+        $this->queueDelivery([], '', Str::limit($message, 3900, '...'), [
             'order_id' => $order->id,
             'order_number' => $order->order_number,
         ], telegramChannel: 'orders');

@@ -4,11 +4,14 @@ namespace App\Services;
 
 use App\Models\Setting;
 use App\Models\StockEntry;
+use App\Services\Pdf\PdfTheme;
 use Barryvdh\DomPDF\Facade\Pdf;
 use RuntimeException;
 
 class StockEntryInvoiceService
 {
+    public function __construct(private PdfTheme $pdfTheme) {}
+
     public function generate(StockEntry $stockEntry)
     {
         if ($stockEntry->status !== 'posted') {
@@ -113,6 +116,7 @@ class StockEntryInvoiceService
                     resource_path("views/invoices/{$file}")
                 )
             )
+            ->push($this->pdfTheme->css())
             ->implode("\n");
     }
 }

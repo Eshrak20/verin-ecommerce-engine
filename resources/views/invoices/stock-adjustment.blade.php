@@ -4,23 +4,25 @@
     <meta charset="UTF-8">
     <title>Stock Adjustment - {{ $stockAdjustment->reference_no }}</title>
     <style>
+        {!! $pdfCss !!}
+
         @page { margin: 28px 32px; }
-        body { color: #1f2937; font-family: DejaVu Sans, sans-serif; font-size: 11px; }
-        .header { border-bottom: 3px solid #0f766e; padding-bottom: 14px; }
-        .company { color: #0f766e; font-size: 20px; font-weight: bold; }
+        body { color: #1e293b; font-family: DejaVu Sans, sans-serif; font-size: 11px; }
+        .header { border-bottom: 3px solid #111827; padding-bottom: 14px; }
+        .company { color: #111827; font-size: 20px; font-weight: bold; }
         .muted { color: #64748b; }
         .right { text-align: right; }
-        .title { color: #0f766e; font-size: 18px; font-weight: bold; margin: 20px 0 4px; }
+        .title { color: #111827; font-size: 18px; font-weight: bold; margin: 20px 0 4px; }
         .meta, .items { border-collapse: collapse; width: 100%; }
         .meta td { padding: 4px 0; width: 50%; }
         .label { color: #64748b; font-size: 9px; text-transform: uppercase; }
         .items { margin-top: 22px; }
-        .items th { background: #0f766e; color: white; padding: 9px 7px; text-align: left; }
-        .items td { border-bottom: 1px solid #e2e8f0; padding: 9px 7px; }
-        .items tr:nth-child(even) td { background: #f8fafc; }
+        .items th { background: #111827; color: white; padding: 9px 7px; text-align: left; }
+        .items td { border-bottom: 1px solid #d1d5db; padding: 9px 7px; }
+        .items tr:nth-child(even) td { background: #f3f4f6; }
         .number { text-align: right; }
-        .status { background: #dcfce7; color: #166534; font-weight: bold; padding: 5px 9px; }
-        .notes { background: #f8fafc; margin-top: 20px; padding: 10px; }
+        .status { background: #e5e7eb; color: #111827; font-weight: bold; padding: 5px 9px; }
+        .notes { background: #f3f4f6; margin-top: 20px; padding: 10px; }
         .footer { border-top: 1px solid #cbd5e1; color: #64748b; margin-top: 28px; padding-top: 8px; text-align: center; }
     </style>
 </head>

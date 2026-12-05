@@ -6,6 +6,8 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Spatie\Permission\Models\Role;
 
@@ -16,7 +18,7 @@ class AutomationSettingForm
         return $schema
             ->components([
                 Section::make('Overall workflow')
-                    ->description('This is the default workflow for new orders. Fraud and courier modes below can be controlled independently.')
+                    ->description('Manual pauses operational automation. Automatic uses the configured rules. Custom lets each automation area be controlled independently.')
                     ->schema([
                         TextInput::make('scope')
                             ->label('Configuration name')
@@ -26,12 +28,26 @@ class AutomationSettingForm
                         Select::make('mode')
                             ->label('Overall order mode')
                             ->options([
-                                'automatic' => 'Automatic — system processes eligible orders',
-                                'manual' => 'Manual — admin reviews each order',
+                                'manual' => 'Manual — pause operational automation',
+                                'automatic' => 'Automatic — use configured automation rules',
+                                'custom' => 'Custom — control each automation area independently',
                             ])
-                            ->helperText('This is a default/global setting. The Fraud and Courier modes below are the actual independent controls.')
+                            ->helperText('Manual overrides Fraud and Courier modes and prevents automatic operational actions. Use Custom for mixed workflows.')
                             ->default('manual')
                             ->required()
+                            ->live()
+                            ->afterStateUpdated(function (Set $set, ?string $state): void {
+                                if ($state === 'automatic') {
+                                    $set('fraud_mode', 'automatic');
+                                    $set('courier_mode', 'automatic');
+                                }
+
+                                if ($state === 'manual') {
+                                    $set('fraud_mode', 'manual');
+                                    $set('courier_mode', 'manual');
+                                    $set('auto_confirm_orders', false);
+                                }
+                            })
                             ->native(false),
                     ])->columns(2),
 
@@ -48,6 +64,8 @@ class AutomationSettingForm
                             ->helperText('Automatic checks can hold an order when the fraud risk reaches the threshold. Manual checks never confirm an order by themselves.')
                             ->default('manual')
                             ->required()
+                            ->disabled(fn (Get $get): bool => $get('mode') !== 'custom')
+                            ->dehydrated()
                             ->native(false),
                         Select::make('active_fraud_provider_id')
                             ->label('Primary fraud provider')
@@ -76,6 +94,8 @@ class AutomationSettingForm
                             ->label('Auto-confirm after fraud passes')
                             ->helperText('Automatic fraud mode only. Orders still wait for manual payment approval when payment is pending.')
                             ->default(false)
+                            ->disabled(fn (Get $get): bool => $get('mode') === 'manual')
+                            ->dehydrated()
                             ->required(),
                         TextInput::make('fraud_review_threshold')
                             ->label('Fraud review threshold (%)')
@@ -100,6 +120,8 @@ class AutomationSettingForm
                             ->helperText('This setting is independent from fraud checking. For example, fraud can be automatic while courier booking is manual.')
                             ->default('manual')
                             ->required()
+                            ->disabled(fn (Get $get): bool => $get('mode') !== 'custom')
+                            ->dehydrated()
                             ->native(false),
                         Select::make('active_courier_provider_id')
                             ->label('Primary courier provider')

@@ -17,7 +17,7 @@ class OrderAutomationServiceTest extends TestCase
     {
         $service = Mockery::mock(OrderAutomationService::class)->makePartial();
         $service->shouldReceive('settings')->andReturn(new AutomationSetting([
-            'mode' => 'manual',
+            'mode' => 'custom',
             'fraud_mode' => 'automatic',
             'courier_mode' => 'skipped',
             'auto_fraud_check' => false,
@@ -28,6 +28,22 @@ class OrderAutomationServiceTest extends TestCase
         $this->assertSame('automatic', $service->fraudCheckModeForNewOrder());
         $this->assertSame('skipped', $service->courierBookingModeForNewOrder());
         $this->assertTrue($service->shouldRunFraudCheck());
+    }
+
+    public function test_manual_overall_mode_overrides_operational_automation_modes(): void
+    {
+        $service = Mockery::mock(OrderAutomationService::class)->makePartial();
+        $service->shouldReceive('settings')->andReturn(new AutomationSetting([
+            'mode' => 'manual',
+            'fraud_mode' => 'automatic',
+            'courier_mode' => 'automatic',
+            'auto_confirm_orders' => true,
+        ]));
+
+        $this->assertSame('manual', $service->fraudCheckModeForNewOrder());
+        $this->assertSame('manual', $service->courierBookingModeForNewOrder());
+        $this->assertFalse($service->shouldRunFraudCheck());
+        $this->assertFalse($service->shouldAutoConfirmOrders());
     }
 
     public function test_threshold_holds_orders_at_the_configured_risk(): void

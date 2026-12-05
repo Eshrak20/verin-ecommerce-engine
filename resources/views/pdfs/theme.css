@@ -1,0 +1,174 @@
+@page {
+    margin: 28px 32px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    color: #374151;
+    font-family: DejaVu Sans, sans-serif;
+    font-size: 10px;
+    line-height: 1.45;
+}
+
+h1,
+h2,
+h3 {
+    color: #111827;
+    margin-top: 0;
+}
+
+h1 {
+    font-size: 20px;
+    margin-bottom: 4px;
+}
+
+h2 {
+    border-bottom: 1px solid #d1d5db;
+    font-size: 13px;
+    margin: 20px 0 8px;
+    padding-bottom: 5px;
+}
+
+.pdf-muted {
+    color: #64748b;
+}
+
+.pdf-brand {
+    color: #111827;
+    font-weight: bold;
+}
+
+.pdf-header {
+    border-bottom: 3px solid #111827;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+}
+
+.pdf-table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.pdf-table th {
+    background: #111827;
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: bold;
+    padding: 7px;
+    text-align: left;
+    text-transform: uppercase;
+}
+
+.pdf-table td {
+    border-bottom: 1px solid #d1d5db;
+    padding: 7px;
+    vertical-align: top;
+}
+
+.pdf-table tr:nth-child(even) td {
+    background: #f3f4f6;
+}
+
+.pdf-summary {
+    background: #f3f4f6;
+    border-left: 3px solid #4b5563;
+    margin-top: 12px;
+    padding: 9px 11px;
+}
+
+.pdf-status {
+    background: #e5e7eb;
+    color: #111827;
+    font-weight: bold;
+    padding: 4px 8px;
+    text-transform: uppercase;
+}
+
+.pdf-footer {
+    border-top: 1px solid #d1d5db;
+    color: #6b7280;
+    font-size: 8px;
+    margin-top: 22px;
+    padding-top: 7px;
+    text-align: center;
+}
+
+/* Keep all legacy invoice partials aligned with this shared PDF palette. */
+.company-name,
+.invoice-title h1,
+.meta-value,
+.summary-value,
+.summary-label-total,
+.summary-value-total,
+.variant-name,
+.item-total-cost,
+.company,
+.title {
+    color: #111827 !important;
+}
+
+.items-table thead,
+.items th,
+.items-table th {
+    background: #111827 !important;
+}
+
+.invoice-title .status,
+.status {
+    background: #e5e7eb !important;
+    color: #111827 !important;
+}
+
+.items-table tbody tr:nth-child(even),
+.items tr:nth-child(even) td,
+.invoice-meta-box,
+.notes,
+.bottom-layout-table .notes {
+    background: #f3f4f6 !important;
+}
+
+.header,
+.pdf-header {
+    border-color: #111827 !important;
+}
+
+.company-info,
+.meta-title,
+.meta-secondary,
+.text-muted,
+.muted,
+.label,
+.sku,
+.item-sku,
+.item-row-index,
+.summary-label,
+.amount-in-words {
+    color: #6b7280 !important;
+}
+
+.divider,
+.items td,
+.items-table td,
+.grand-total,
+.footer {
+    border-color: #d1d5db !important;
+}
+
+.signature {
+    color: #6b7280 !important;
+}
+
+.signature-line {
+    border-color: #9ca3af !important;
+}
+
+.company-name,
+.company,
+.invoice-title h1,
+.title {
+    letter-spacing: 0.2px;
+}

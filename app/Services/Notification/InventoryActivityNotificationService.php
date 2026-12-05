@@ -135,7 +135,7 @@ class InventoryActivityNotificationService
             $orderUrl ? "\n\nOrder link:\n{$orderUrl}" : '',
         );
 
-        $this->publish('inventory_reservation', '🔒 INVENTORY RESERVATION UPDATED!', $body, [
+        $this->publish('inventory_reservation', '', $body, [
             'reservation_id' => $reservation->id,
             'variant_id' => $reservation->variant_id,
             'order_id' => $reservation->order_id,

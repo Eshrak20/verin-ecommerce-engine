@@ -15,14 +15,24 @@ class OrderReportService
         $to = now()->endOfDay();
         $orders = Order::query()->whereBetween('created_at', [$from, $to]);
         $logs = IntegrationLog::query()->whereBetween('created_at', [$from, $to]);
+        $revenueOrders = (clone $orders)->whereNotIn('status', ['cancelled', 'refunded']);
+        $revenue = (float) (clone $revenueOrders)->sum('total_amount');
 
         return [
             'from' => $from,
             'to' => $to,
             'order_count' => (clone $orders)->count(),
-            'revenue' => (float) (clone $orders)
-                ->whereNotIn('status', ['cancelled', 'refunded'])
-                ->sum('total_amount'),
+            'revenue' => $revenue,
+            'average_order_value' => $revenue / max(1, (clone $revenueOrders)->count()),
+            'pending_count' => (clone $orders)->where('status', 'pending')->count(),
+            'fraud_review_count' => (clone $orders)
+                ->where('status', 'pending')
+                ->where('fraud_check_mode', 'manual')
+                ->count(),
+            'courier_queue_count' => (clone $orders)
+                ->where('status', 'confirmed')
+                ->where('courier_booking_mode', 'manual')
+                ->count(),
             'status_counts' => (clone $orders)
                 ->selectRaw('status, COUNT(*) as total')
                 ->groupBy('status')->pluck('total', 'status')->all(),
