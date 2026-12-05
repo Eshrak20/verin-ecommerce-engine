@@ -111,11 +111,24 @@ class CloudinaryService
         $timestamp = now()->timestamp;
         $parameters = ['public_id' => $publicId, 'timestamp' => $timestamp];
 
-        Http::asForm()->post($this->resourceEndpoint($url), [
+        $response = Http::asForm()->post($this->resourceEndpoint($url), [
             ...$parameters,
             'api_key' => $this->apiKey(),
             'signature' => $this->signature($parameters),
         ]);
+
+        if ($response->failed()) {
+            $message = $response->json('error.message')
+                ?? $response->body()
+                ?: 'Unknown Cloudinary deletion error.';
+
+            Log::error('Cloudinary deletion failed.', [
+                'status' => $response->status(),
+                'response' => $response->json() ?? $response->body(),
+            ]);
+
+            throw new RuntimeException("Cloudinary deletion failed: {$message}");
+        }
     }
 
     private function uploadEndpoint(): string

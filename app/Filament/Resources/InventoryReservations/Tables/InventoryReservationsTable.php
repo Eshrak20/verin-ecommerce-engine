@@ -9,6 +9,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Carbon;
 
 class InventoryReservationsTable
 {
@@ -50,6 +51,14 @@ class InventoryReservationsTable
                     ->label('Reserved At')
                     ->dateTime('d M, Y h:i A')
                     ->sortable(),
+
+                TextColumn::make('holding_time')
+                    ->label('Held For')
+                    ->state(fn ($record): ?string => self::holdingTime($record))
+                    ->badge()
+                    ->color(fn ($record): string => $record->status?->value === 'reserved'
+                        ? 'warning'
+                        : 'gray'),
             ])
             ->filters([
                 TrashedFilter::make()
@@ -77,6 +86,27 @@ class InventoryReservationsTable
                         ->modalHeading('Restore selected reservations'),
                 ]),
             ])
-            ->defaultSort('created_at', 'desc');
+            ->defaultSort('created_at', 'desc')
+            ->poll('10s');
+    }
+
+    private static function holdingTime(mixed $record): ?string
+    {
+        if (! $record->created_at) {
+            return null;
+        }
+
+        $end = $record->status?->value === 'reserved'
+            ? now()
+            : ($record->updated_at ?? now());
+
+        $seconds = max(0, Carbon::parse($record->created_at)->diffInSeconds($end));
+        $hours = intdiv($seconds, 3600);
+        $minutes = intdiv($seconds % 3600, 60);
+        $remainingSeconds = $seconds % 60;
+
+        return $hours > 0
+            ? "{$hours}h {$minutes}m"
+            : ($minutes > 0 ? "{$minutes}m {$remainingSeconds}s" : "{$remainingSeconds}s");
     }
 }

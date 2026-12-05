@@ -45,7 +45,30 @@ class Product extends Model
             DB::afterCommit(fn () => app(PushNotificationService::class)->productCreated($product));
         });
 
-        static::forceDeleting(fn (Product $product): bool => ! $product->hasTransactionHistory());
+        static::forceDeleting(function (Product $product): bool {
+            if ($product->hasTransactionHistory()) {
+                return false;
+            }
+
+            $product->variants()
+                ->withTrashed()
+                ->get()
+                ->each
+                ->forceDelete();
+
+            $product->colorGalleries()
+                ->get()
+                ->each
+                ->forceDelete();
+
+            $product->reviews()
+                ->withTrashed()
+                ->get()
+                ->each
+                ->forceDelete();
+
+            return true;
+        });
 
         static::creating(function (Product $product): void {
             if (auth()->check() && blank($product->created_by)) {
@@ -123,6 +146,11 @@ class Product extends Model
     public function colorGalleries(): HasMany
     {
         return $this->hasMany(ProductColorGallery::class);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class);
     }
 
     public function deliveryCharge(): BelongsTo

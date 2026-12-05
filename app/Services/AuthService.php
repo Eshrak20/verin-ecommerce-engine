@@ -78,6 +78,14 @@ class AuthService
             ]);
         }
 
+        return $this->loginUser($user, $visitorId);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function loginUser(User $user, ?string $visitorId = null): array
+    {
         $this->recentlyViewedService->mergeVisitorHistory($user, $visitorId);
 
         return [

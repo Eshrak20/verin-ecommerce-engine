@@ -42,7 +42,8 @@ class PushSubscriptionController extends Controller
         $options = $settings->notificationSettings();
 
         return $this->response(true, 'Firebase configuration retrieved successfully.', 200, [
-            'enabled' => $settings->enabled('notifications') && filled($credentials['firebase_api_key'] ?? null),
+            'enabled' => $settings->enabled('firebase')
+                && filled($credentials['firebase_api_key'] ?? null),
             'api_key' => $credentials['firebase_api_key'] ?? null,
             'auth_domain' => $options['firebase_auth_domain'] ?? null,
             'project_id' => $credentials['firebase_project_id'] ?? null,

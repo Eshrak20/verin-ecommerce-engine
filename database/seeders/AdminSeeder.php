@@ -14,17 +14,19 @@ class AdminSeeder extends Seeder
 {
     public function run(): void
     {
-        $admin = User::updateOrCreate(
-            [
-                'email' => 'admin@example.com',
-            ],
-            [
-                'name' => 'Admin',
-                'password' => Hash::make('password'),
-                'email_verified_at' => now(),
-                'is_active' => true,
-            ]
-        );
+        $admin = User::query()
+            ->where('email', 'eshrakg62@gmail.com')
+            ->first()
+            ?? User::query()->where('email', 'admin@example.com')->first()
+            ?? new User;
+
+        $admin->forceFill([
+            'name' => 'Admin',
+            'email' => 'eshrakg62@gmail.com',
+            'password' => Hash::make('password'),
+            'email_verified_at' => now(),
+            'is_active' => true,
+        ])->save();
 
         if (! Schema::hasTable('roles')) {
             return;

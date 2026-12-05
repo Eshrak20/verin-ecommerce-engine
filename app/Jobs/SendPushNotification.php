@@ -3,15 +3,12 @@
 namespace App\Jobs;
 
 use App\Services\Notification\PushNotificationService;
-use Illuminate\Bus\Dispatchable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
 
 class SendPushNotification implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Queueable;
 
     /**
      * Create a new job instance.
@@ -21,6 +18,8 @@ class SendPushNotification implements ShouldQueue
         public string $title,
         public string $body,
         public array $data = [],
+        public ?string $telegramChannel = null,
+        public bool $sendGlobalTelegram = true,
     ) {}
 
     /**
@@ -28,6 +27,13 @@ class SendPushNotification implements ShouldQueue
      */
     public function handle(PushNotificationService $notifications): void
     {
-        $notifications->deliver($this->subscriptionIds, $this->title, $this->body, $this->data);
+        $notifications->deliver(
+            $this->subscriptionIds,
+            $this->title,
+            $this->body,
+            $this->data,
+            $this->telegramChannel,
+            $this->sendGlobalTelegram,
+        );
     }
 }

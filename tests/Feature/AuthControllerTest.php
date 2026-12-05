@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\IntegrationSetting;
 use App\Models\PendingUser;
 use App\Models\User;
 use App\Models\UserVerification;
 use App\Notifications\VerifyEmailNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -98,6 +100,90 @@ class AuthControllerTest extends TestCase
             ->assertJsonPath('success', true)
             ->assertJsonStructure(['data' => ['token']])
             ->assertJsonMissingPath('data.token_type');
+    }
+
+    public function test_google_redirect_requires_an_enabled_admin_configuration(): void
+    {
+        $this->get('/auth/google/redirect')
+            ->assertServiceUnavailable()
+            ->assertJsonPath('message', 'Google login is not configured by the administrator.');
+    }
+
+    public function test_google_callback_creates_a_verified_customer_and_returns_a_token(): void
+    {
+        $this->configureGoogle();
+        Http::fake([
+            'https://oauth2.googleapis.com/token' => Http::response([
+                'access_token' => 'google-access-token',
+            ]),
+            'https://openidconnect.googleapis.com/v1/userinfo' => Http::response([
+                'sub' => 'google-sub-123',
+                'email' => 'google@example.com',
+                'email_verified' => true,
+                'name' => 'Google Customer',
+            ]),
+        ]);
+
+        $redirect = $this->get('/auth/google/redirect')->assertRedirect();
+        parse_str((string) parse_url((string) $redirect->headers->get('Location'), PHP_URL_QUERY), $query);
+
+        $this->getJson('/auth/google/callback?'.http_build_query([
+            'code' => 'authorization-code',
+            'state' => $query['state'],
+        ]))
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.user.email', 'google@example.com')
+            ->assertJsonStructure(['data' => ['token']]);
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'google@example.com',
+            'google_id' => 'google-sub-123',
+        ]);
+    }
+
+    public function test_google_login_links_an_existing_customer_by_verified_email(): void
+    {
+        $user = User::factory()->create([
+            'name' => 'Existing Customer',
+            'email' => 'google@example.com',
+        ]);
+        $this->configureGoogle();
+        Http::fake([
+            'https://oauth2.googleapis.com/token' => Http::response(['access_token' => 'google-access-token']),
+            'https://openidconnect.googleapis.com/v1/userinfo' => Http::response([
+                'sub' => 'google-sub-456',
+                'email' => 'google@example.com',
+                'email_verified' => true,
+                'name' => 'Google Customer',
+            ]),
+        ]);
+
+        $redirect = $this->get('/auth/google/redirect')->assertRedirect();
+        parse_str((string) parse_url((string) $redirect->headers->get('Location'), PHP_URL_QUERY), $query);
+
+        $this->getJson('/auth/google/callback?'.http_build_query([
+            'code' => 'authorization-code',
+            'state' => $query['state'],
+        ]))->assertOk();
+
+        $this->assertSame($user->id, User::query()->where('google_id', 'google-sub-456')->value('id'));
+        $this->assertDatabaseCount('users', 1);
+    }
+
+    private function configureGoogle(): void
+    {
+        IntegrationSetting::query()->create([
+            'key' => 'google',
+            'credentials' => [
+                'client_id' => 'client-id',
+                'client_secret' => 'client-secret',
+            ],
+            'settings' => [
+                'redirect_uri' => 'http://localhost/auth/google/callback',
+            ],
+            'is_enabled' => true,
+        ]);
     }
 
     public function test_login_returns_email_verification_flag_for_pending_user(): void

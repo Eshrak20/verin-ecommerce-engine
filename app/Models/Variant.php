@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Notification\PushNotificationService;
 use App\Traits\HasImageUrls;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 class Variant extends Model
 {
@@ -48,6 +50,14 @@ class Variant extends Model
 
     protected static function booted(): void
     {
+        static::created(function (Variant $variant): void {
+            DB::afterCommit(function () use ($variant): void {
+                app(PushNotificationService::class)->variantCreated(
+                    $variant->fresh(['product.category', 'product.brand', 'attributeValues.attribute', 'unit']) ?? $variant
+                );
+            });
+        });
+
         static::forceDeleting(fn (Variant $variant): bool => ! $variant->hasTransactionHistory());
     }
 

@@ -30,7 +30,7 @@ class EditProduct extends BaseEditRecord
             ForceDeleteAction::make()
                 ->label('Delete Permanently')
                 ->modalHeading('Permanently Delete Product')
-                ->modalDescription('This permanently removes the product and its variants. This action cannot be undone.')
+                ->modalDescription('All product media will be deleted from Cloudinary before the product and its variants are permanently removed. This may take a few seconds and cannot be undone.')
                 ->authorize(fn (Product $record): bool => ProductResource::canDelete($record))
                 ->visible(fn (Product $record): bool => ! $record->hasTransactionHistory()),
         ];

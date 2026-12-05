@@ -7,6 +7,7 @@ use App\Models\StockAdjustment;
 use App\Models\StockEntryItem;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Services\Notification\PushNotificationService;
 use App\Support\Rbac\AuthorizesPermissions;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -133,5 +134,10 @@ class StockAdjustmentApprovalService
             // Restore the original editor ID in memory.
             $adjustment->updated_by = $lastEditorId;
         });
+
+        $adjustment->load('items.variant.product');
+        $notifications = app(PushNotificationService::class);
+        $notifications->checkLowStock($adjustment->items->pluck('variant'));
+        $notifications->stockAdjustmentApproved($adjustment->fresh());
     }
 }

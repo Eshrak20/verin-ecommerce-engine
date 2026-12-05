@@ -110,6 +110,10 @@ class IntegrationSettingsService
 
         Cache::forget($this->cacheKey($key));
 
+        if (in_array($key, ['firebase', 'notifications'], true)) {
+            Cache::forget('firebase.notifications.access_token');
+        }
+
         return $record;
     }
 
@@ -170,11 +174,67 @@ class IntegrationSettingsService
 
     public function notificationCredentials(): array
     {
-        return $this->credentials('notifications');
+        return array_merge(
+            $this->credentials('notifications'),
+            $this->credentials('firebase'),
+            $this->credentials('telegram'),
+        );
     }
 
     public function notificationSettings(): array
     {
-        return $this->settings('notifications');
+        return array_merge(
+            $this->settings('notifications'),
+            $this->settings('firebase'),
+            $this->settings('telegram'),
+        );
+    }
+
+    public function notificationsEnabled(): bool
+    {
+        return $this->enabled('notifications')
+            || $this->enabled('firebase')
+            || $this->enabled('telegram');
+    }
+
+    public function firebaseNotificationsEnabled(): bool
+    {
+        return $this->enabled('firebase') || $this->enabled('notifications');
+    }
+
+    public function telegramNotificationsEnabled(): bool
+    {
+        return $this->telegramEnabled();
+    }
+
+    public function telegramCredentials(?string $channel = null): array
+    {
+        return $this->credentials($this->telegramKey($channel));
+    }
+
+    public function telegramSettings(?string $channel = null): array
+    {
+        return $this->settings($this->telegramKey($channel));
+    }
+
+    public function telegramEnabled(?string $channel = null): bool
+    {
+        $key = $this->telegramKey($channel);
+
+        if ($this->get($key) !== null) {
+            return $this->enabled($key);
+        }
+
+        return $this->enabled('telegram') || $this->enabled('notifications');
+    }
+
+    private function telegramKey(?string $channel): string
+    {
+        return match ($channel) {
+            'orders' => 'telegram_orders',
+            'inventory', 'store' => 'telegram_inventory',
+            'system' => 'telegram_system',
+            default => 'telegram',
+        };
     }
 }

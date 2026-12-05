@@ -12,11 +12,43 @@ use RuntimeException;
 
 class SslcommerzPaymentService
 {
+    /**
+     * @return array{message: string, sandbox: bool}
+     */
+    public function testConnection(IntegrationSettingsService $settings): array
+    {
+        $storeId = $settings->sslcommerzStoreId();
+        $storePassword = $settings->sslcommerzStorePassword();
+
+        if (! filled($storeId) || ! filled($storePassword)) {
+            throw new RuntimeException('SSLCOMMERZ store credentials are not configured.');
+        }
+
+        $baseUrl = $settings->sslcommerzSandbox()
+            ? 'https://sandbox.sslcommerz.com'
+            : 'https://securepay.sslcommerz.com';
+
+        $response = Http::connectTimeout(10)
+            ->timeout(20)
+            ->get($baseUrl);
+
+        if ($response->serverError()) {
+            throw new RuntimeException(
+                'SSLCOMMERZ gateway is unavailable (HTTP '.$response->status().').'
+            );
+        }
+
+        return [
+            'sandbox' => $settings->sslcommerzSandbox(),
+            'message' => 'SSLCOMMERZ credentials are configured and the gateway is reachable. No payment session was created.',
+        ];
+    }
+
     public function initiate(
         Payment $payment,
         IntegrationSettingsService $settings,
     ): string {
-        if (!$settings->sslcommerzEnabled()) {
+        if (! $settings->sslcommerzEnabled()) {
             throw new RuntimeException('SSLCOMMERZ integration is disabled.');
         }
 
@@ -34,13 +66,13 @@ class SslcommerzPaymentService
         $storePassword = $settings->sslcommerzStorePassword();
         $sandbox = $settings->sslcommerzSandbox();
 
-        if (!$storeId || !$storePassword) {
+        if (! $storeId || ! $storePassword) {
             throw new RuntimeException('SSLCOMMERZ credentials are not configured.');
         }
 
         $order = $payment->order;
 
-        if (!$order) {
+        if (! $order) {
             throw new RuntimeException('Payment has no associated order.');
         }
 
@@ -73,7 +105,7 @@ class SslcommerzPaymentService
                 return $locked->transaction_id;
             }
 
-            $id = 'SSL' . now()->format('ymdHis') . Str::upper(Str::random(8));
+            $id = 'SSL'.now()->format('ymdHis').Str::upper(Str::random(8));
 
             $locked->forceFill([
                 'transaction_id' => $id,
@@ -121,24 +153,24 @@ class SslcommerzPaymentService
             ->acceptJson()
             ->connectTimeout(10)
             ->timeout(30)
-            ->post($baseUrl . '/gwprocess/v4/api.php', $payload);
+            ->post($baseUrl.'/gwprocess/v4/api.php', $payload);
 
-        if (!$response->successful()) {
+        if (! $response->successful()) {
             throw new RuntimeException(
-                'SSLCOMMERZ session request failed with HTTP ' . $response->status()
+                'SSLCOMMERZ session request failed with HTTP '.$response->status()
             );
         }
 
         $result = $response->json();
 
         if (
-            !is_array($result)
+            ! is_array($result)
             || ($result['status'] ?? null) !== 'SUCCESS'
             || empty($result['GatewayPageURL'])
             || empty($result['sessionkey'])
         ) {
             throw new RuntimeException(
-                'SSLCOMMERZ could not create a payment session: ' .
+                'SSLCOMMERZ could not create a payment session: '.
                 ($result['failedreason'] ?? 'Unknown gateway error.')
             );
         }
@@ -147,7 +179,7 @@ class SslcommerzPaymentService
         $sessionKey = $result['sessionkey'];
 
         // Validate the URL before parsing or persisting it.
-        if (!is_string($gatewayUrl)) {
+        if (! is_string($gatewayUrl)) {
             throw new RuntimeException(
                 'SSLCOMMERZ returned an invalid checkout URL.'
             );
@@ -162,7 +194,7 @@ class SslcommerzPaymentService
 
         if (
             $scheme !== 'https'
-            || !in_array($host, $allowedHosts, true)
+            || ! in_array($host, $allowedHosts, true)
         ) {
             throw new RuntimeException(
                 'SSLCOMMERZ returned an unexpected checkout URL.'

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\OrderReportController;
+use App\Http\Controllers\GoogleAuthController;
 use App\Models\StockAdjustment;
 use App\Models\StockEntry;
 use App\Services\StockAdjustmentInvoiceService;
@@ -10,6 +11,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/admin');
 Route::view('/home', 'welcome')->name('home');
+
+Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])
+    ->name('auth.google.redirect');
+Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])
+    ->name('auth.google.callback');
 
 Route::middleware('auth')
     ->get('/admin/reports/orders.pdf', [OrderReportController::class, 'pdf'])
