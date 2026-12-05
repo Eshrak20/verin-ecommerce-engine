@@ -76,7 +76,11 @@ class CourierProvidersTable
                         'This checks authenticated API access. It does not create a parcel.'
                     )
                     ->action(function (CourierProvider $record): void {
-                        if ($record->code !== 'steadfast') {
+                        if (! in_array(
+                            strtolower(trim($record->code)),
+                            ['steadfast', 'st'],
+                            true,
+                        )) {
                             Notification::make()
                                 ->title('Connection test not implemented')
                                 ->body(

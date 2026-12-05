@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Products\Schemas\Variant;
 
-use App\Models\Variant;
 use App\Services\SkuGeneratorService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -31,6 +30,7 @@ class VariantSkuField
                         $product = $livewire->getOwnerRecord();
 
                         $variantIndex = $product->variants()
+                            ->withTrashed()
                             ->count() + 1;
 
                         $sku = app(SkuGeneratorService::class)

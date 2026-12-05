@@ -13,16 +13,16 @@ class Auth
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['name', 'email', 'password'],
+                required: ['name', 'email', 'password', 'password_confirmation'],
                 properties: [
-                    new OA\Property(property: 'name', type: 'string', example: 'John Doe'),
-                    new OA\Property(property: 'email', type: 'string', format: 'email', example: 'john@example.com'),
-                    new OA\Property(property: 'password', type: 'string', format: 'password', example: 'Password123'),
+                    new OA\Property(property: 'name', type: 'string', example: 'Demo Customer'),
+                    new OA\Property(property: 'email', type: 'string', format: 'email', example: 'swagger-demo@example.com'),
+                    new OA\Property(property: 'password', type: 'string', format: 'password', example: 'LocalDemo123!'),
                     new OA\Property(
                         property: 'password_confirmation',
                         type: 'string',
                         format: 'password',
-                        example: 'Password123'
+                        example: 'LocalDemo123!'
                     ),
                 ]
             )
@@ -40,14 +40,15 @@ class Auth
     #[OA\Post(
         path: '/api/v1/auth/login',
         summary: 'Authenticate a user',
+        description: 'Use a verified account. Copy data.token into customerToken under Authorize.',
         tags: ['Auth'],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
                 required: ['email', 'password'],
                 properties: [
-                    new OA\Property(property: 'email', type: 'string', format: 'email', example: 'john@example.com'),
-                    new OA\Property(property: 'password', type: 'string', format: 'password', example: 'Password123'),
+                    new OA\Property(property: 'email', type: 'string', format: 'email', example: 'swagger-demo@example.com'),
+                    new OA\Property(property: 'password', type: 'string', format: 'password', example: 'LocalDemo123!'),
                 ]
             )
         ),
@@ -66,7 +67,7 @@ class Auth
         path: '/api/v1/auth/myprofile',
         summary: 'Get authenticated user profile',
         tags: ['Auth'],
-        security: [['apiToken' => []]],
+        security: [['apiToken' => [], 'customerToken' => []]],
         responses: [
             new OA\Response(response: 200, description: 'Authenticated user fetched successfully.'),
             new OA\Response(response: 401, description: 'Unauthenticated.'),
@@ -81,7 +82,7 @@ class Auth
         path: '/api/v1/auth/logout',
         summary: 'Log out the authenticated user',
         tags: ['Auth'],
-        security: [['apiToken' => []]],
+        security: [['apiToken' => [], 'customerToken' => []]],
         responses: [
             new OA\Response(response: 200, description: 'Logout successful.'),
             new OA\Response(response: 401, description: 'Unauthenticated.'),
@@ -101,7 +102,7 @@ class Auth
             content: new OA\JsonContent(
                 required: ['email'],
                 properties: [
-                    new OA\Property(property: 'email', type: 'string', format: 'email', example: 'john@example.com'),
+                    new OA\Property(property: 'email', type: 'string', format: 'email', example: 'swagger-demo@example.com'),
                 ]
             )
         ),
@@ -122,11 +123,12 @@ class Auth
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['email', 'otp', 'password'],
+                required: ['email', 'otp', 'password', 'password_confirmation'],
                 properties: [
-                    new OA\Property(property: 'email', type: 'string', format: 'email'),
-                    new OA\Property(property: 'otp', type: 'string'),
-                    new OA\Property(property: 'password', type: 'string', format: 'password'),
+                    new OA\Property(property: 'email', type: 'string', format: 'email', example: 'swagger-demo@example.com'),
+                    new OA\Property(property: 'otp', type: 'string', example: '123456'),
+                    new OA\Property(property: 'password', type: 'string', format: 'password', example: 'NewLocalDemo123!'),
+                    new OA\Property(property: 'password_confirmation', type: 'string', format: 'password', example: 'NewLocalDemo123!'),
                 ]
             )
         ),
@@ -144,14 +146,15 @@ class Auth
         path: '/api/v1/auth/change-password',
         summary: 'Change authenticated user password',
         tags: ['Auth'],
-        security: [['apiToken' => []]],
+        security: [['apiToken' => [], 'customerToken' => []]],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['current_password', 'password'],
+                required: ['current_password', 'password', 'password_confirmation'],
                 properties: [
-                    new OA\Property(property: 'current_password', type: 'string', format: 'password'),
-                    new OA\Property(property: 'password', type: 'string', format: 'password'),
+                    new OA\Property(property: 'current_password', type: 'string', format: 'password', example: 'LocalDemo123!'),
+                    new OA\Property(property: 'password', type: 'string', format: 'password', example: 'NewLocalDemo123!'),
+                    new OA\Property(property: 'password_confirmation', type: 'string', format: 'password', example: 'NewLocalDemo123!'),
                 ]
             )
         ),
@@ -217,6 +220,7 @@ class Auth
     #[OA\Post(
         path: '/api/v1/auth/verify-email',
         summary: 'Verify email and complete registration',
+        description: 'Use the same email as signup and replace the example OTP with the actual code. Copy data.token into customerToken under Authorize.',
         tags: ['Auth'],
         requestBody: new OA\RequestBody(
             required: true,
@@ -224,7 +228,7 @@ class Auth
                 required: ['email', 'otp'],
                 properties: [
                     new OA\Property(property: 'email', type: 'string', format: 'email'),
-                    new OA\Property(property: 'otp', type: 'string'),
+                    new OA\Property(property: 'otp', type: 'string', example: '123456'),
                 ]
             )
         ),
@@ -248,7 +252,7 @@ class Auth
                 required: ['email', 'otp'],
                 properties: [
                     new OA\Property(property: 'email', type: 'string', format: 'email'),
-                    new OA\Property(property: 'otp', type: 'string'),
+                    new OA\Property(property: 'otp', type: 'string', example: '123456'),
                     new OA\Property(property: 'purpose', type: 'string', example: 'email_verification'),
                 ]
             )

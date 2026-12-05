@@ -20,7 +20,7 @@
 
                 <td class="col-variant">
                     <div class="variant-name">
-                        {{ $item->variant?->product?->name ?? 'N/A' }}
+                        {{ $item->variant?->historicalProduct?->name ?? 'N/A' }}
                     </div>
 
                     @if ($item->variant?->name)

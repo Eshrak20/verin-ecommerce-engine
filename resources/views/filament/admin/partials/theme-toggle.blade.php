@@ -28,10 +28,10 @@
         width: 40px;
         height: 40px;
         padding: 0;
-        border: 1px solid #bbf7d0;
+        border: 1px solid #fde68a;
         border-radius: 12px;
-        background: #f0fdf4;
-        color: #15803d;
+        background: #fffbeb;
+        color: #92400e;
         cursor: pointer;
         transition: background 150ms ease;
     ">

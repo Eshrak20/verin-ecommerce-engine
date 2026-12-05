@@ -9,6 +9,24 @@ use RuntimeException;
 
 class IntegrationSettingsService
 {
+    public const MANUAL_PAYMENT_PROVIDERS = [
+        'bkash' => 'bKash',
+        'nagad' => 'Nagad',
+    ];
+
+    public function setCheckoutPaymentMethods(bool $sslcommerz, bool $manual): void
+    {
+        IntegrationSetting::query()->upsert([
+            ['key' => 'sslcommerz', 'is_enabled' => $sslcommerz],
+            ['key' => 'manual_payment', 'is_enabled' => $manual],
+        ], ['key'], ['is_enabled']);
+    }
+
+    public function manualPaymentEnabled(): bool
+    {
+        return $this->enabled('manual_payment');
+    }
+
     /**
      * Use a new cache key version to avoid reading old serialized models.
      */
@@ -24,6 +42,10 @@ class IntegrationSettingsService
      */
     public function get(string $key): ?IntegrationSetting
     {
+        if (in_array($key, ['sslcommerz', 'manual_payment'], true)) {
+            return IntegrationSetting::query()->where('key', $key)->first();
+        }
+
         $attributes = Cache::remember(
             $this->cacheKey($key),
             now()->addMinutes(5),
@@ -127,28 +149,14 @@ class IntegrationSettingsService
 
     public function sslcommerzStoreId(): ?string
     {
-        $record = $this->get('sslcommerz');
-
-        if ($record) {
-            return $record->is_enabled
-                ? ($record->credentials['store_id'] ?? null)
-                : null;
-        }
-
-        return config('services.sslcommerz.store_id');
+        return $this->credentials('sslcommerz')['store_id']
+            ?? config('services.sslcommerz.store_id');
     }
 
     public function sslcommerzStorePassword(): ?string
     {
-        $record = $this->get('sslcommerz');
-
-        if ($record) {
-            return $record->is_enabled
-                ? ($record->credentials['store_password'] ?? null)
-                : null;
-        }
-
-        return config('services.sslcommerz.store_password');
+        return $this->credentials('sslcommerz')['store_password']
+            ?? config('services.sslcommerz.store_password');
     }
 
     public function sslcommerzSandbox(): bool
@@ -156,7 +164,7 @@ class IntegrationSettingsService
         $record = $this->get('sslcommerz');
 
         return $record
-            ? (bool) ($record->settings['sandbox'] ?? true)
+            ? (bool) ($record->settings['sandbox'] ?? config('services.sslcommerz.sandbox', true))
             : (bool) config('services.sslcommerz.sandbox', true);
     }
 }

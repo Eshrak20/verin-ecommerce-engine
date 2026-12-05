@@ -9,6 +9,7 @@ use App\Enums\Payment\PaymentStatus;
 use App\Models\InventoryReservation;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Services\Coupons\CouponRedemptionService;
 use App\Services\Order\OrderReservationService;
 use App\Services\Order\OrderStatusService;
 use Illuminate\Console\Command;
@@ -24,6 +25,7 @@ class ExpireOnlinePaymentReservations extends Command
     public function handle(
         OrderReservationService $reservationService,
         OrderStatusService $orderStatusService,
+        CouponRedemptionService $couponRedemptionService,
     ): int {
         $orderIds = InventoryReservation::query()
             ->where('status', InventoryReservationStatus::RESERVED->value)
@@ -41,6 +43,7 @@ class ExpireOnlinePaymentReservations extends Command
                 $orderId,
                 $reservationService,
                 $orderStatusService,
+                $couponRedemptionService,
             ): bool {
                 /*
                  * Lock order payments first.
@@ -90,6 +93,7 @@ class ExpireOnlinePaymentReservations extends Command
                  * The reservation service handles the last two locks.
                  */
                 $reservationService->releaseForOrder($order);
+                $couponRedemptionService->release($order);
 
                 // Cancel any payment records that are still pending.
                 foreach ($payments as $payment) {

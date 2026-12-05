@@ -22,7 +22,7 @@ class VariantUnitField
                         return null;
                     }
 
-                    return Variant::query()
+                    return Variant::withTrashed()
                         ->with('unit')
                         ->find($variantId)
                         ?->unit

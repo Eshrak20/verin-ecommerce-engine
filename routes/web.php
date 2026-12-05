@@ -5,9 +5,8 @@ use App\Services\StockEntryInvoiceService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::redirect('/', '/admin');
+Route::view('/home', 'welcome')->name('home');
 
 Route::get(
     '/stock-entries/{stockEntry}/invoice',
@@ -29,7 +28,7 @@ Route::post('/swagger/generate', function () {
             'swagger_status',
             'Swagger documentation generated successfully.'
         );
-    } catch (\Throwable $exception) {
+    } catch (Throwable $exception) {
         report($exception);
 
         return back()->with(

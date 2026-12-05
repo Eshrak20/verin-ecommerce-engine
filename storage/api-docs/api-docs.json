@@ -2,7 +2,7 @@
     "openapi": "3.0.0",
     "info": {
         "title": "Ecommerce API",
-        "description": "API documentation for the Ecommerce application",
+        "description": "### Try the API locally\n1. Click **Authorize** and enter the `API_TOKEN` from your local `.env` in **apiToken**.\n2. Open **Home → GET /api/v1/home**, then click **Try it out → Execute**. An empty catalog is valid on a fresh install.\n3. Under **Auth**, run signup with the sample body. Find the six-digit code in `storage/logs/laravel.log` when `MAIL_MAILER=log`, then run verify-email with the same email and that code.\n4. Copy `data.token` into **customerToken** in **Authorize** and execute **GET /api/v1/auth/myprofile**. Paste the token by itself; Swagger adds the Bearer prefix.\n5. To try checkout, create an active product with a stocked variant in the admin panel. Look up its slug and variant ID through **Products**, add it to your cart, and use the returned cart item ID in the cash-on-delivery example.",
         "version": "1.0.0"
     },
     "paths": {
@@ -21,27 +21,28 @@
                                 "required": [
                                     "name",
                                     "email",
-                                    "password"
+                                    "password",
+                                    "password_confirmation"
                                 ],
                                 "properties": {
                                     "name": {
                                         "type": "string",
-                                        "example": "John Doe"
+                                        "example": "Demo Customer"
                                     },
                                     "email": {
                                         "type": "string",
                                         "format": "email",
-                                        "example": "john@example.com"
+                                        "example": "swagger-demo@example.com"
                                     },
                                     "password": {
                                         "type": "string",
                                         "format": "password",
-                                        "example": "Password123"
+                                        "example": "LocalDemo123!"
                                     },
                                     "password_confirmation": {
                                         "type": "string",
                                         "format": "password",
-                                        "example": "Password123"
+                                        "example": "LocalDemo123!"
                                     }
                                 },
                                 "type": "object"
@@ -65,6 +66,7 @@
                     "Auth"
                 ],
                 "summary": "Authenticate a user",
+                "description": "Use a verified account. Copy data.token into customerToken under Authorize.",
                 "operationId": "507022a989b1e2e45a9fd2bfc32a36c5",
                 "requestBody": {
                     "required": true,
@@ -79,12 +81,12 @@
                                     "email": {
                                         "type": "string",
                                         "format": "email",
-                                        "example": "john@example.com"
+                                        "example": "swagger-demo@example.com"
                                     },
                                     "password": {
                                         "type": "string",
                                         "format": "password",
-                                        "example": "Password123"
+                                        "example": "LocalDemo123!"
                                     }
                                 },
                                 "type": "object"
@@ -122,7 +124,8 @@
                 },
                 "security": [
                     {
-                        "apiToken": []
+                        "apiToken": [],
+                        "customerToken": []
                     }
                 ]
             }
@@ -144,7 +147,8 @@
                 },
                 "security": [
                     {
-                        "apiToken": []
+                        "apiToken": [],
+                        "customerToken": []
                     }
                 ]
             }
@@ -168,7 +172,7 @@
                                     "email": {
                                         "type": "string",
                                         "format": "email",
-                                        "example": "john@example.com"
+                                        "example": "swagger-demo@example.com"
                                     }
                                 },
                                 "type": "object"
@@ -201,19 +205,28 @@
                                 "required": [
                                     "email",
                                     "otp",
-                                    "password"
+                                    "password",
+                                    "password_confirmation"
                                 ],
                                 "properties": {
                                     "email": {
                                         "type": "string",
-                                        "format": "email"
+                                        "format": "email",
+                                        "example": "swagger-demo@example.com"
                                     },
                                     "otp": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "example": "123456"
                                     },
                                     "password": {
                                         "type": "string",
-                                        "format": "password"
+                                        "format": "password",
+                                        "example": "NewLocalDemo123!"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "NewLocalDemo123!"
                                     }
                                 },
                                 "type": "object"
@@ -245,16 +258,24 @@
                             "schema": {
                                 "required": [
                                     "current_password",
-                                    "password"
+                                    "password",
+                                    "password_confirmation"
                                 ],
                                 "properties": {
                                     "current_password": {
                                         "type": "string",
-                                        "format": "password"
+                                        "format": "password",
+                                        "example": "LocalDemo123!"
                                     },
                                     "password": {
                                         "type": "string",
-                                        "format": "password"
+                                        "format": "password",
+                                        "example": "NewLocalDemo123!"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "NewLocalDemo123!"
                                     }
                                 },
                                 "type": "object"
@@ -275,7 +296,8 @@
                 },
                 "security": [
                     {
-                        "apiToken": []
+                        "apiToken": [],
+                        "customerToken": []
                     }
                 ]
             }
@@ -366,6 +388,7 @@
                     "Auth"
                 ],
                 "summary": "Verify email and complete registration",
+                "description": "Use the same email as signup and replace the example OTP with the actual code. Copy data.token into customerToken under Authorize.",
                 "operationId": "e2dcea5b4ff0a381caeb86503e6f9e9c",
                 "requestBody": {
                     "required": true,
@@ -382,7 +405,8 @@
                                         "format": "email"
                                     },
                                     "otp": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "example": "123456"
                                     }
                                 },
                                 "type": "object"
@@ -422,7 +446,8 @@
                                         "format": "email"
                                     },
                                     "otp": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "example": "123456"
                                     },
                                     "purpose": {
                                         "type": "string",
@@ -445,6 +470,213 @@
                         "description": "Validation failed."
                     }
                 }
+            }
+        },
+        "/api/v1/cart": {
+            "get": {
+                "tags": [
+                    "Cart and checkout"
+                ],
+                "summary": "View your cart",
+                "description": "Use data.items to look up the cart item IDs for checkout.",
+                "operationId": "48abbd4d3e54f8a06fa27cc3205b96c0",
+                "responses": {
+                    "200": {
+                        "description": "Cart retrieved successfully."
+                    },
+                    "401": {
+                        "description": "Missing or invalid credentials."
+                    }
+                },
+                "security": [
+                    {
+                        "apiToken": [],
+                        "customerToken": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/cart/items": {
+            "post": {
+                "tags": [
+                    "Cart and checkout"
+                ],
+                "summary": "Add a product variant to your cart",
+                "description": "Replace the example variant_id with an in-stock variant ID from the product details endpoint.",
+                "operationId": "a3569e6783dc60d0482326633faf1396",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "variant_id"
+                                ],
+                                "properties": {
+                                    "variant_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "quantity": {
+                                        "type": "integer",
+                                        "example": 1,
+                                        "default": 1,
+                                        "minimum": 1
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Item added. Copy its cart item ID from data.items."
+                    },
+                    "401": {
+                        "description": "Missing or invalid credentials."
+                    },
+                    "422": {
+                        "description": "Invalid variant or insufficient stock."
+                    }
+                },
+                "security": [
+                    {
+                        "apiToken": [],
+                        "customerToken": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/orders": {
+            "get": {
+                "tags": [
+                    "Cart and checkout"
+                ],
+                "summary": "View your order history",
+                "operationId": "0567ed7118f96444f38036946c1b0016",
+                "responses": {
+                    "200": {
+                        "description": "Orders retrieved successfully."
+                    },
+                    "401": {
+                        "description": "Missing or invalid credentials."
+                    }
+                },
+                "security": [
+                    {
+                        "apiToken": [],
+                        "customerToken": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Cart and checkout"
+                ],
+                "summary": "Place a cash-on-delivery demo order",
+                "description": "Use a local test database with courier automation off. Replace cart_item_ids with IDs from your cart. The example uses cash on delivery and requires no online payment credentials.",
+                "operationId": "86cce1103740f5ccf809f9fc4e6d6446",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "customer_name",
+                                    "customer_phone",
+                                    "shipping_address",
+                                    "delivery_area",
+                                    "payment_method",
+                                    "cart_item_ids"
+                                ],
+                                "properties": {
+                                    "customer_name": {
+                                        "type": "string",
+                                        "example": "Demo Customer"
+                                    },
+                                    "customer_email": {
+                                        "description": "Required for SSLCOMMERZ.",
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "swagger-demo@example.com"
+                                    },
+                                    "customer_phone": {
+                                        "type": "string",
+                                        "example": "01000000000"
+                                    },
+                                    "shipping_address": {
+                                        "required": [
+                                            "address",
+                                            "city",
+                                            "district"
+                                        ],
+                                        "properties": {
+                                            "address": {
+                                                "type": "string",
+                                                "example": "1 Demo Road"
+                                            },
+                                            "city": {
+                                                "type": "string",
+                                                "example": "Dhaka"
+                                            },
+                                            "district": {
+                                                "type": "string",
+                                                "example": "Dhaka"
+                                            }
+                                        },
+                                        "type": "object"
+                                    },
+                                    "delivery_area": {
+                                        "type": "string",
+                                        "example": "inside_dhaka",
+                                        "enum": [
+                                            "inside_dhaka",
+                                            "outside_dhaka"
+                                        ]
+                                    },
+                                    "payment_method": {
+                                        "type": "string",
+                                        "example": "cod",
+                                        "enum": [
+                                            "cod",
+                                            "sslcommerz"
+                                        ]
+                                    },
+                                    "cart_item_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "example": [
+                                            1
+                                        ],
+                                        "minItems": 1,
+                                        "uniqueItems": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Order created successfully."
+                    },
+                    "401": {
+                        "description": "Missing or invalid credentials."
+                    },
+                    "422": {
+                        "description": "Invalid checkout data or unavailable stock."
+                    }
+                },
+                "security": [
+                    {
+                        "apiToken": [],
+                        "customerToken": []
+                    }
+                ]
             }
         },
         "/api/v1/footer": {
@@ -565,13 +797,66 @@
                 ]
             }
         },
+        "/api/v1/products/search": {
+            "post": {
+                "tags": [
+                    "Products"
+                ],
+                "summary": "Search the catalog",
+                "description": "Try the example query, or enter part of a product name from your local catalog. An empty result is valid.",
+                "operationId": "dedb6c8db6ac57f1328f0bd2aad39fac",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "q"
+                                ],
+                                "properties": {
+                                    "q": {
+                                        "type": "string",
+                                        "example": "shirt",
+                                        "maxLength": 100,
+                                        "minLength": 1
+                                    },
+                                    "per_page": {
+                                        "type": "integer",
+                                        "example": 10,
+                                        "maximum": 100,
+                                        "minimum": 1
+                                    },
+                                    "page": {
+                                        "type": "integer",
+                                        "example": 1,
+                                        "minimum": 1
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Search results returned."
+                    },
+                    "401": {
+                        "description": "Missing or invalid API token."
+                    },
+                    "422": {
+                        "description": "Invalid search request."
+                    }
+                }
+            }
+        },
         "/api/v1/products/{slug}": {
             "get": {
                 "tags": [
                     "Products"
                 ],
                 "summary": "Get product details by slug",
-                "description": "Retrieve a product and its variants using its unique slug. No API token is required.",
+                "description": "Retrieve a product and its variants using its unique slug. Replace the example with a slug from product search.",
                 "operationId": "getProductDetails",
                 "parameters": [
                     {
@@ -581,7 +866,7 @@
                         "required": true,
                         "schema": {
                             "type": "string",
-                            "example": "minikat-chal"
+                            "example": "demo-shirt"
                         }
                     }
                 ],
@@ -1070,9 +1355,14 @@
         "securitySchemes": {
             "apiToken": {
                 "type": "apiKey",
-                "description": "Enter your API token",
+                "description": "Enter the API_TOKEN value from your local .env file.",
                 "name": "api_token",
                 "in": "header"
+            },
+            "customerToken": {
+                "type": "http",
+                "description": "Paste data.token from login or email verification.",
+                "scheme": "bearer"
             }
         }
     },
@@ -1085,6 +1375,10 @@
         {
             "name": "Auth",
             "description": "Auth"
+        },
+        {
+            "name": "Cart and checkout",
+            "description": "Cart and checkout"
         },
         {
             "name": "Footer",

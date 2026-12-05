@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\Orders\Schemas;
 
 use App\Enums\Order\OrderStatus;
+use App\Enums\Order\PaymentMethod;
 use App\Enums\Payment\PaymentStatus;
+use App\Models\Order;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -39,7 +41,7 @@ class OrderForm
                         Textarea::make('shipping_address_display')
                             ->label('Shipping Address')
                             ->formatStateUsing(
-                                fn($state, $record) => $record
+                                fn ($state, $record) => $record
                                     ? json_encode(
                                         $record->shipping_address,
                                         JSON_PRETTY_PRINT
@@ -70,9 +72,11 @@ class OrderForm
 
                         Select::make('status')
                             ->label('Order Status')
+                            ->disabled(fn (?Order $record): bool => $record?->payment_method === PaymentMethod::Manual
+                                && $record->payment_status === PaymentStatus::PENDING)
                             ->options(
                                 collect(OrderStatus::cases())
-                                    ->mapWithKeys(fn(OrderStatus $status) => [
+                                    ->mapWithKeys(fn (OrderStatus $status) => [
                                         $status->value => $status->label(),
                                     ])
                                     ->toArray()
@@ -82,9 +86,13 @@ class OrderForm
 
                         Select::make('payment_status')
                             ->label('Payment Status')
+                            ->disabled(fn (?Order $record): bool => $record?->payment_method === PaymentMethod::Manual)
+                            ->helperText(fn (?Order $record): ?string => $record?->payment_method === PaymentMethod::Manual
+                                ? 'Review this payment from the Payments screen.'
+                                : null)
                             ->options(
                                 collect(PaymentStatus::cases())
-                                    ->mapWithKeys(fn(PaymentStatus $status) => [
+                                    ->mapWithKeys(fn (PaymentStatus $status) => [
                                         $status->value => $status->label(),
                                     ])
                                     ->toArray()

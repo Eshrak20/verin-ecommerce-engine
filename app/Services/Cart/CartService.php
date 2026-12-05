@@ -15,8 +15,7 @@ class CartService
 {
     public function __construct(
         private readonly StockService $stockService,
-    ) {
-    }
+    ) {}
 
     /**
      * Get or create the authenticated user's cart.
@@ -85,9 +84,9 @@ class CartService
             if ($requestedQuantity > $availableStock) {
                 throw ValidationException::withMessages([
                     'quantity' => "You already have {$currentQuantity} units in your cart. "
-                        . 'You can add at most '
-                        . max(0, $availableStock - $currentQuantity)
-                        . ' more units.',
+                        .'You can add at most '
+                        .max(0, $availableStock - $currentQuantity)
+                        .' more units.',
                 ]);
             }
 
@@ -122,7 +121,7 @@ class CartService
                 ->first();
 
             if (! $cart) {
-                throw (new ModelNotFoundException())
+                throw (new ModelNotFoundException)
                     ->setModel(CartItem::class, [$itemId]);
             }
 
@@ -132,7 +131,7 @@ class CartService
                 ->first();
 
             if (! $item) {
-                throw (new ModelNotFoundException())
+                throw (new ModelNotFoundException)
                     ->setModel(CartItem::class, [$itemId]);
             }
 
@@ -172,7 +171,7 @@ class CartService
                 ->first();
 
             if (! $cart) {
-                throw (new ModelNotFoundException())
+                throw (new ModelNotFoundException)
                     ->setModel(CartItem::class, [$itemId]);
             }
 
@@ -182,7 +181,7 @@ class CartService
                 ->first();
 
             if (! $item) {
-                throw (new ModelNotFoundException())
+                throw (new ModelNotFoundException)
                     ->setModel(CartItem::class, [$itemId]);
             }
 
@@ -254,6 +253,7 @@ class CartService
     private function loadCart(Cart $cart): Cart
     {
         return $cart->load([
+            'items' => fn ($query) => $query->whereHas('variant.product'),
             'items.variant.product.deliveryCharge',
             'items.variant.attributeValues.attribute',
         ]);

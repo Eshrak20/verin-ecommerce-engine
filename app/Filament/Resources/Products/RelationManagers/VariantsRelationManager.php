@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Products\RelationManagers;
 
+use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Resources\Products\Schemas\VariantForm;
 use App\Models\AttributeValue;
 use App\Models\Unit;
@@ -14,14 +15,16 @@ use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\RestoreAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
@@ -120,9 +123,15 @@ class VariantsRelationManager extends RelationManager
                         fn ($state): string => (int) $state > 0 ? 'success' : 'danger'
                     ),
 
-                IconColumn::make('status')
+                TextColumn::make('catalog_status')
                     ->label('Status')
-                    ->boolean(),
+                    ->badge()
+                    ->state(fn (Variant $record): string => match (true) {
+                        $record->trashed() => 'Archived',
+                        $record->status => 'Active',
+                        default => 'Inactive',
+                    })
+                    ->color(fn (string $state): string => $state === 'Active' ? 'success' : 'gray'),
 
                 TextColumn::make('updated_at')
                     ->label('Last Updated')
@@ -226,6 +235,11 @@ class VariantsRelationManager extends RelationManager
 
             ])
 
+            ->filters([
+                TrashedFilter::make()->label('Archived variants')
+                    ->trueLabel('Include archived variants')
+                    ->falseLabel('Only archived variants'),
+            ])
             ->recordActions([
                 EditAction::make()
                     ->modalHeading('Edit Product Variant')
@@ -234,21 +248,33 @@ class VariantsRelationManager extends RelationManager
                         $record->syncColorGallery();
                     }),
 
-                DeleteAction::make(),
+                DeleteAction::make()
+                    ->label('Archive')
+                    ->modalHeading('Archive Variant')
+                    ->modalDescription('Remove this variant from the storefront and keep its history.')
+                    ->modalSubmitActionLabel('Archive')
+                    ->successNotificationTitle('Variant archived')
+                    ->authorize(fn (): bool => ProductResource::canDelete($this->getOwnerRecord())),
+
+                RestoreAction::make()
+                    ->authorize(fn (): bool => ProductResource::canEdit($this->getOwnerRecord())),
+
+                ForceDeleteAction::make()
+                    ->label('Delete Permanently')
+                    ->modalHeading('Permanently Delete Variant')
+                    ->modalDescription('This permanently removes the variant. This action cannot be undone.')
+                    ->authorize(fn (): bool => ProductResource::canDelete($this->getOwnerRecord()))
+                    ->visible(fn (Variant $record): bool => ! $record->hasTransactionHistory()),
             ])
 
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
-                        ->label('Delete Selected Variants')
-                        ->icon('heroicon-o-trash')
-                        ->color('danger')
-                        ->requiresConfirmation()
-                        ->modalHeading('Delete Selected Variants')
-                        ->modalDescription(
-                            'Are you sure you want to delete the selected product variants? This action cannot be undone.'
-                        )
-                        ->modalSubmitActionLabel('Yes, Delete Selected'),
+                        ->label('Archive Selected Variants')
+                        ->modalHeading('Archive Selected Variants')
+                        ->modalDescription('Remove the selected variants from the storefront and keep their history.')
+                        ->modalSubmitActionLabel('Archive')
+                        ->authorize(fn (): bool => ProductResource::canDelete($this->getOwnerRecord())),
                 ]),
             ])
             ->defaultSort('id', 'desc')

@@ -3,9 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#030806">
+    <meta name="theme-color" content="#100b06">
 
-    <title>{{ $title ?? 'Something went wrong' }} | Innovation Lab 360</title>
+    <title>{{ $title ?? 'Something went wrong' }} | Ecommerce Engine</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -37,17 +37,10 @@
 
             {{-- Left panel --}}
             <main class="error-main-panel">
-                <a
-                    href="https://ilabs360.com"
-                    class="error-eyebrow"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    <span class="error-eyebrow-dot"></span>
-                    Innovation Lab 360
-                    <i class="fa-solid fa-arrow-up-right-from-square"
-                       aria-hidden="true"></i>
-                </a>
+                <span class="error-eyebrow">
+                    <span class="error-eyebrow-dot" aria-hidden="true"></span>
+                    Ecommerce Engine
+                </span>
 
                 {{-- Lottie animation --}}
                 <div
@@ -103,12 +96,6 @@
                 </div>
 
                 <div class="error-side-bottom">
-                    <p class="error-support-note">
-                        <i class="fa-regular fa-circle-question"
-                           aria-hidden="true"></i>
-                        Need help? Visit our website for assistance.
-                    </p>
-
                     @include('errors.components.brand')
                 </div>
             </aside>

@@ -19,7 +19,7 @@ class StockEntryInvoiceService
 
         $stockEntry->load([
             'supplier',
-            'items.variant.product',
+            'items.variant.historicalProduct',
         ]);
 
         $setting = Setting::query()

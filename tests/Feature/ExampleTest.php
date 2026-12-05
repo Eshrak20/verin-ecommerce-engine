@@ -7,13 +7,15 @@ use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    /**
-     * A basic test example.
-     */
-    public function test_the_application_returns_a_successful_response(): void
+    public function test_the_application_opens_the_admin_panel_first(): void
     {
-        $response = $this->get('/');
+        $this->get('/')->assertRedirect('/admin');
+    }
 
-        $response->assertStatus(200);
+    public function test_the_homepage_is_available_at_its_own_url(): void
+    {
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('Ecommerce Engine');
     }
 }

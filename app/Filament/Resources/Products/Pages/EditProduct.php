@@ -2,9 +2,12 @@
 
 namespace App\Filament\Resources\Products\Pages;
 
-use App\Filament\Resources\Products\ProductResource;
-use Filament\Actions\DeleteAction;
 use App\Filament\Resources\Pages\BaseEditRecord;
+use App\Filament\Resources\Products\ProductResource;
+use App\Models\Product;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\RestoreAction;
 
 class EditProduct extends BaseEditRecord
 {
@@ -13,7 +16,23 @@ class EditProduct extends BaseEditRecord
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make(),
+            DeleteAction::make()
+                ->label('Archive')
+                ->modalHeading('Archive Product')
+                ->modalDescription('Remove this product from the storefront and keep its history.')
+                ->modalSubmitActionLabel('Archive')
+                ->successNotificationTitle('Product archived')
+                ->authorize(fn (Product $record): bool => ProductResource::canDelete($record)),
+
+            RestoreAction::make()
+                ->authorize(fn (Product $record): bool => ProductResource::canEdit($record)),
+
+            ForceDeleteAction::make()
+                ->label('Delete Permanently')
+                ->modalHeading('Permanently Delete Product')
+                ->modalDescription('This permanently removes the product and its variants. This action cannot be undone.')
+                ->authorize(fn (Product $record): bool => ProductResource::canDelete($record))
+                ->visible(fn (Product $record): bool => ! $record->hasTransactionHistory()),
         ];
     }
 }

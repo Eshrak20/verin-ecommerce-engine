@@ -50,7 +50,7 @@ class AuthService
      */
     public function login(string $email, string $password): array
     {
-        $user = User::query()->where('email', $email)->first();
+        $user = User::query()->where('is_guest', false)->where('email', $email)->first();
 
         if (! $user) {
             $pendingUser = PendingUser::query()->where('email', $email)->first();
@@ -190,7 +190,7 @@ class AuthService
 
     public function forgotPassword(string $email): void
     {
-        $user = User::query()->where('email', $email)->first();
+        $user = User::query()->where('is_guest', false)->where('email', $email)->first();
 
         if ($user) {
             $this->otpService->sendPasswordResetOtp($user);
@@ -200,7 +200,7 @@ class AuthService
     public function resetPassword(string $email, string $otp, string $password): void
     {
         $verification = $this->otpService->verifyUserOtp($email, VerificationPurpose::PasswordReset, $otp);
-        $user = User::query()->where('email', $verification->email)->firstOrFail();
+        $user = User::query()->where('is_guest', false)->where('email', $verification->email)->firstOrFail();
 
         $user->forceFill([
             'password' => $password,
@@ -248,7 +248,7 @@ class AuthService
             ];
         }
 
-        $user = User::query()->where('email', $email)->firstOrFail();
+        $user = User::query()->where('is_guest', false)->where('email', $email)->firstOrFail();
         $this->otpService->sendUserOtp($user, $purpose, $resend);
 
         return null;
@@ -264,7 +264,7 @@ class AuthService
         }
 
         $verification = $this->otpService->verifyUserOtp($email, $purpose, $otp);
-        $user = User::query()->where('email', $verification->email)->firstOrFail();
+        $user = User::query()->where('is_guest', false)->where('email', $verification->email)->firstOrFail();
         $verification->delete();
 
         $data = ['verified' => true];

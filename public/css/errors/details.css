@@ -18,7 +18,7 @@
     font: inherit;
     font-size: 13px;
     font-weight: 600;
-    background: rgba(14, 38, 26, 0.75);
+    background: rgba(48, 29, 12, 0.75);
     border: 1px solid var(--glass-border);
     border-radius: 10px;
     cursor: pointer;
@@ -26,12 +26,12 @@
 }
 
 .error-debug-toggle:hover {
-    background: rgba(61, 252, 143, 0.09);
-    border-color: var(--green);
+    background: rgba(245, 158, 11, 0.09);
+    border-color: var(--amber);
 }
 
 .error-debug-toggle:focus-visible {
-    outline: 2px solid var(--color-green-600);
+    outline: 2px solid var(--amber-strong);
     outline-offset: 3px;
 }
 
@@ -42,7 +42,7 @@
 }
 
 .error-debug-toggle-label > i {
-    color: var(--green);
+    color: var(--amber);
 }
 
 .error-debug-chevron {
@@ -61,7 +61,7 @@
     margin-top: 12px;
     padding: 22px;
     overflow: hidden;
-    background: rgba(3, 8, 6, 0.88);
+    background: rgba(16, 11, 6, 0.88);
     border: 1px solid var(--glass-border);
     border-radius: 16px;
     animation: error-debug-reveal 180ms ease;
@@ -95,8 +95,8 @@
 
 .error-debug-badge {
     padding: 5px 8px;
-    color: var(--green);
-    background: rgba(61, 252, 143, 0.08);
+    color: var(--amber);
+    background: rgba(245, 158, 11, 0.08);
     border: 1px solid var(--glass-border);
     border-radius: 5px;
 }
@@ -113,7 +113,7 @@
 .error-debug-label {
     display: block;
     margin-bottom: 8px;
-    color: var(--green);
+    color: var(--amber);
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.06em;
@@ -142,7 +142,7 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     background: rgba(255, 255, 255, 0.025);
-    border: 1px solid rgba(125, 255, 179, 0.08);
+    border: 1px solid rgba(252, 211, 77, 0.08);
     border-radius: 9px;
 }
 
@@ -151,7 +151,7 @@
     overflow: auto;
     white-space: pre;
     overflow-wrap: normal;
-    scrollbar-color: var(--cyan) transparent;
+    scrollbar-color: var(--amber-bright) transparent;
     scrollbar-width: thin;
 }
 

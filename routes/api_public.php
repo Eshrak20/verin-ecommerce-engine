@@ -3,6 +3,8 @@
 use App\Http\Controllers\Api\V1\AdvertisementPopupController;
 use App\Http\Controllers\Api\V1\FooterController;
 use App\Http\Controllers\Api\V1\HomeController;
+use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\Api\V1\ParcelController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProductReviewController;
 use App\Http\Controllers\Api\V1\SettingController;
@@ -34,3 +36,14 @@ Route::get('/settings', [SettingController::class, 'index']);
 
 Route::get('/advertisement-popup', [AdvertisementPopupController::class, 'index'])
     ->name('advertisement-popup.index');
+
+Route::get('/checkout/payment-methods', [OrderController::class, 'paymentMethods'])
+    ->name('checkout.payment-methods');
+
+Route::post('/orders/track', [ParcelController::class, 'trackGuest'])
+    ->middleware('throttle:20,1')
+    ->name('orders.track');
+
+Route::post('/checkout/guest', [OrderController::class, 'storeGuest'])
+    ->middleware('throttle:5,1')
+    ->name('checkout.guest');

@@ -14,13 +14,13 @@ use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
+use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use Illuminate\Support\Facades\Blade;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -32,32 +32,36 @@ class AdminPanelProvider extends PanelProvider
             ->userMenu()
             ->userMenuItems([
                 'account-email' => Action::make('account-email')
-                    ->label(fn(): string => filament()->auth()->user()?->email ?? '')
+                    ->label(fn (): string => filament()->auth()->user()?->email ?? '')
                     ->icon('heroicon-o-envelope')
                     ->disabled()
-                    ->color('success'),
+                    ->color('primary'),
             ])
             ->default()
             ->id('admin')
             ->path('admin')
             ->login(Login::class)
-            ->brandName('ilabs360')
+            ->brandName('Ecommerce Engine')
             ->renderHook(
                 PanelsRenderHook::TOPBAR_START,
-                fn(): \Illuminate\Contracts\View\View => view(
+                fn (): View => view(
                     'filament.admin.partials.navbar-user-email'
                 ),
             )
             ->renderHook(
                 PanelsRenderHook::TOPBAR_START,
-                fn(): \Illuminate\Contracts\View\View => view(
+                fn (): View => view(
                     'filament.admin.partials.theme-toggle'
                 ),
             )
-            ->brandLogo(fn() => view('filament.admin.brand-logo'))
+            ->renderHook(
+                PanelsRenderHook::GLOBAL_SEARCH_AFTER,
+                fn (): View => view('filament.admin.partials.home-button'),
+            )
+            ->brandLogo(fn () => view('filament.admin.brand-logo'))
             ->favicon(asset('logo/favicon-dark-32x32.png'))
             ->colors([
-                'primary' => Color::Green,
+                'primary' => Color::Amber,
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

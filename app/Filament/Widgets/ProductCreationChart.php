@@ -107,8 +107,8 @@ class ProductCreationChart extends ChartWidget
                 ?->total ?? 0;
 
             $labels[] = $weekStart->format('d M')
-                . ' - '
-                . $weekEnd->format('d M');
+                .' - '
+                .$weekEnd->format('d M');
 
             $data[] = $total;
         }
@@ -210,9 +210,8 @@ class ProductCreationChart extends ChartWidget
                     'label' => 'Products',
                     'data' => $data,
 
-                    // Deep Emerald Green
-                    'backgroundColor' => '#15803D',
-                    'borderColor' => '#065F46',
+                    'backgroundColor' => '#D97706',
+                    'borderColor' => '#92400E',
                     'borderWidth' => 1,
                 ],
             ],

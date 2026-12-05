@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\InventoryReservations\Schemas;
 
 use App\Enums\InventoryReservationStatus;
+use App\Models\InventoryReservation;
 use App\Models\Variant;
 use App\Services\StockService;
 use Filament\Actions\Action;
@@ -10,6 +11,7 @@ use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 
 class InventoryReservationForm
 {
@@ -20,14 +22,19 @@ class InventoryReservationForm
                 Select::make('variant_id')
                     ->label('Variant')
                     ->options(
-                        Variant::query()
-                            ->with('product:id,name')
-                            ->where('status', true)
+                        fn (?InventoryReservation $record) => Variant::withTrashed()
+                            ->where(function (Builder $query) use ($record): void {
+                                $query->withoutTrashed()->where('status', true)->whereHas('product');
+
+                                if ($record) {
+                                    $query->orWhereKey($record->variant_id);
+                                }
+                            })
+                            ->with('historicalProduct:id,name')
                             ->get()
                             ->mapWithKeys(
                                 fn (Variant $variant) => [
-                                    $variant->id =>
-                                        "{$variant->product->name} — {$variant->sku}",
+                                    $variant->id => "{$variant->historicalProduct->name} — {$variant->sku}",
                                 ]
                             )
                     )
@@ -42,7 +49,7 @@ class InventoryReservationForm
                             return;
                         }
 
-                        $variant = Variant::find($state);
+                        $variant = Variant::withTrashed()->find($state);
 
                         if (! $variant) {
                             $set('quantity', null);

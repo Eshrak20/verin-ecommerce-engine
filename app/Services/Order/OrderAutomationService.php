@@ -64,6 +64,21 @@ class OrderAutomationService
             ->exists();
     }
 
+    public function activeProvider(): ?CourierProvider
+    {
+        $settings = $this->settings();
+
+        if (! $settings?->active_courier_provider_id) {
+            return null;
+        }
+
+        return CourierProvider::query()
+            ->whereKey($settings->active_courier_provider_id)
+            ->where('is_enabled', true)
+            ->where('is_available', true)
+            ->first();
+    }
+
     /**
      * Determine whether a fraud result needs manual review.
      *

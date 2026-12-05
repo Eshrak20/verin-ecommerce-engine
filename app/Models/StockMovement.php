@@ -8,8 +8,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class StockMovement extends Model
 {
     public const TYPE_IN = 'in';
+
     public const TYPE_OUT = 'out';
+
     public const TYPE_ADJUSTMENT_IN = 'adjustment_in';
+
     public const TYPE_ADJUSTMENT_OUT = 'adjustment_out';
 
     protected $fillable = [
@@ -33,7 +36,7 @@ class StockMovement extends Model
 
     public function variant(): BelongsTo
     {
-        return $this->belongsTo(Variant::class);
+        return $this->belongsTo(Variant::class)->withTrashed();
     }
 
     public function creator(): BelongsTo

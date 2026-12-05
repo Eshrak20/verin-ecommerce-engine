@@ -30,6 +30,7 @@ class FlashSaleVariantSelect
         $stockService = app(StockService::class);
 
         return Variant::query()
+            ->whereHas('product')
             ->with('product:id,name')
             ->where('status', true)
             ->get()

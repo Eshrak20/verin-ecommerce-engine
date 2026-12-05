@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
-use App\Http\Controllers\Api\V1\CouponController;
 use Illuminate\Support\Facades\Route;
 
 // Public Auth Endpoints
@@ -25,7 +24,3 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/change-password', 'changePassword');
     });
 });
-
-// Coupon Validation
-Route::post('/coupons/validate', [CouponController::class, 'validateCoupon'])
-    ->middleware('throttle:coupon-validation');

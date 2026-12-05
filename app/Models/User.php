@@ -24,7 +24,8 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return (bool) $this->is_active
+        return ! $this->is_guest
+            && (bool) $this->is_active
             && $this->email_verified_at !== null
             && ($this->hasRole(config('rbac.super_admin_role')) || $this->can('admin.access'));
     }
@@ -47,6 +48,7 @@ class User extends Authenticatable implements FilamentUser
         return [
             'email_verified_at' => 'datetime',
             'is_active' => 'boolean',
+            'is_guest' => 'boolean',
             'password' => 'hashed',
         ];
     }

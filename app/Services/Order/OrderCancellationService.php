@@ -6,6 +6,7 @@ use App\Enums\Order\OrderStatus;
 use App\Enums\Order\PaymentMethod;
 use App\Enums\Payment\PaymentStatus;
 use App\Models\Order;
+use App\Services\Coupons\CouponRedemptionService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -14,6 +15,7 @@ class OrderCancellationService
     public function __construct(
         private OrderStatusService $orderStatusService,
         private OrderReservationService $orderReservationService,
+        private CouponRedemptionService $couponRedemptionService,
     ) {}
 
     /**
@@ -95,6 +97,7 @@ class OrderCancellationService
 
             // Release reserved stock before changing the order status.
             $this->orderReservationService->releaseForOrder($order);
+            $this->couponRedemptionService->release($order);
 
             return $this->orderStatusService->changeStatus(
                 orderId: $order->id,

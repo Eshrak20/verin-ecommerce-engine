@@ -32,6 +32,6 @@ class StockAdjustmentItem extends Model
 
     public function variant(): BelongsTo
     {
-        return $this->belongsTo(Variant::class);
+        return $this->belongsTo(Variant::class)->withTrashed();
     }
 }

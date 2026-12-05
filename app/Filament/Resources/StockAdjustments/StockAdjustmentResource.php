@@ -6,6 +6,7 @@ use App\Filament\Resources\Concerns\RequiresResourcePermission;
 use App\Filament\Resources\StockAdjustments\Pages\CreateStockAdjustment;
 use App\Filament\Resources\StockAdjustments\Pages\EditStockAdjustment;
 use App\Filament\Resources\StockAdjustments\Pages\ListStockAdjustments;
+use App\Filament\Resources\StockAdjustments\RelationManagers\ItemsRelationManager;
 use App\Filament\Resources\StockAdjustments\Schemas\StockAdjustmentForm;
 use App\Filament\Resources\StockAdjustments\Tables\StockAdjustmentsTable;
 use App\Models\StockAdjustment;
@@ -42,7 +43,7 @@ class StockAdjustmentResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            ItemsRelationManager::class,
         ];
     }
 

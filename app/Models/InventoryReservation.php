@@ -27,7 +27,7 @@ class InventoryReservation extends Model
 
     public function variant(): BelongsTo
     {
-        return $this->belongsTo(Variant::class);
+        return $this->belongsTo(Variant::class)->withTrashed();
     }
 
     public function order(): BelongsTo

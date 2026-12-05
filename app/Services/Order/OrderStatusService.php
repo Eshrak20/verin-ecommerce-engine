@@ -3,8 +3,11 @@
 namespace App\Services\Order;
 
 use App\Enums\Order\OrderStatus;
+use App\Enums\Order\PaymentMethod;
+use App\Enums\Payment\PaymentStatus;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
+use App\Services\Delivery\CourierShipmentService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -20,7 +23,7 @@ class OrderStatusService
         string $source = 'admin',
         ?string $note = null,
     ): Order {
-        return DB::transaction(function () use (
+        $updatedOrder = DB::transaction(function () use (
             $orderId,
             $newStatus,
             $changedBy,
@@ -35,6 +38,12 @@ class OrderStatusService
 
             if ($oldStatus === $newStatus) {
                 return $order;
+            }
+
+            if ($order->payment_method === PaymentMethod::Manual && $order->payment_status === PaymentStatus::PENDING) {
+                throw ValidationException::withMessages([
+                    'status' => 'Review the manual payment in Payments before changing this order status.',
+                ]);
             }
 
             $allowedTransitions = [
@@ -103,5 +112,11 @@ class OrderStatusService
 
             return $order->refresh();
         });
+
+        if ($newStatus === OrderStatus::CONFIRMED) {
+            app(CourierShipmentService::class)->queueForOrder($updatedOrder);
+        }
+
+        return $updatedOrder;
     }
 }

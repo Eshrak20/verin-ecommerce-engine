@@ -3,15 +3,18 @@
 namespace App\Models;
 
 use App\Traits\HasImageUrls;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Variant extends Model
 {
-    use HasImageUrls;
+    use HasImageUrls, SoftDeletes;
 
     protected array $imageFields = [
         'images',
@@ -43,9 +46,40 @@ class Variant extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::forceDeleting(fn (Variant $variant): bool => ! $variant->hasTransactionHistory());
+    }
+
+    #[Scope]
+    protected function withTransactionHistory(Builder $query): void
+    {
+        $query->whereHas('orderItems')
+            ->orWhereHas('stockEntryItems')
+            ->orWhereHas('stockAdjustmentItems')
+            ->orWhereHas('stockMovements')
+            ->orWhereHas('inventoryReservations')
+            ->orWhereHas('inventory');
+    }
+
+    public function hasTransactionHistory(): bool
+    {
+        return static::withTrashed()->whereKey($this->getKey())->withTransactionHistory()->exists();
+    }
+
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function historicalProduct(): BelongsTo
+    {
+        return $this->product()->withTrashed();
     }
 
     public function unit(): BelongsTo
@@ -101,19 +135,20 @@ class Variant extends Model
     {
         return $this->belongsTo(ProductColorGallery::class);
     }
+
     public function syncColorGallery(): void
     {
         $this->loadMissing('attributeValues.attribute');
 
         $colorValue = $this->attributeValues->first(
-            fn($value) => strtolower($value->attribute?->name ?? '') === 'color'
+            fn ($value) => strtolower($value->attribute?->name ?? '') === 'color'
         );
 
         $galleryId = $colorValue
             ? ProductColorGallery::query()
-            ->where('product_id', $this->product_id)
-            ->where('attribute_value_id', $colorValue->id)
-            ->value('id')
+                ->where('product_id', $this->product_id)
+                ->where('attribute_value_id', $colorValue->id)
+                ->value('id')
             : null;
 
         if ($this->product_color_gallery_id !== $galleryId) {

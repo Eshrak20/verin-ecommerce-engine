@@ -2,14 +2,13 @@
 
 namespace App\Services\Payment;
 
-use App\Enums\InventoryReservationStatus;
 use App\Enums\Order\OrderStatus;
 use App\Enums\Order\PaymentMethod;
 use App\Enums\Payment\PaymentStatus;
-use App\Models\Inventory;
-use App\Models\InventoryReservation;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Services\Coupons\CouponRedemptionService;
+use App\Services\Order\OrderReservationService;
 use App\Services\Order\OrderStatusService;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -18,8 +17,9 @@ class SslcommerzOrderConfirmationService
 {
     public function __construct(
         private OrderStatusService $orderStatusService,
-    ) {
-    }
+        private OrderReservationService $reservationService,
+        private CouponRedemptionService $couponRedemptionService,
+    ) {}
 
     /**
      * Confirm a successfully validated SSLCOMMERZ payment.
@@ -131,163 +131,26 @@ class SslcommerzOrderConfirmationService
                 );
             }
 
-            /*
-             * Lock all reservations for this order.
-             */
-            $reservations = InventoryReservation::query()
-                ->where('order_id', $order->id)
-                ->orderBy('variant_id')
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get();
+            $inventoryIssue = $this->reservationService->fulfillForOrder($order);
 
-            if ($reservations->isEmpty()) {
+            if ($inventoryIssue !== null) {
                 return $this->recordPaymentForManualReview(
                     payment: $lockedPayment,
                     order: $order,
                     validationId: $validationId,
                     gatewayResponse: $gatewayResponse,
-                    reason: 'No inventory reservations were found for this order.',
+                    reason: $inventoryIssue,
                 );
             }
 
-            /*
-             * Every reservation must still be active and unexpired.
-             */
-            foreach ($reservations as $reservation) {
-                if ($reservation->status !== InventoryReservationStatus::RESERVED) {
-                    return $this->recordPaymentForManualReview(
-                        payment: $lockedPayment,
-                        order: $order,
-                        validationId: $validationId,
-                        gatewayResponse: $gatewayResponse,
-                        reason: "Reservation {$reservation->id} is no longer active.",
-                    );
-                }
-
-                if (
-                    $reservation->expires_at !== null
-                    && $reservation->expires_at->isPast()
-                ) {
-                    return $this->recordPaymentForManualReview(
-                        payment: $lockedPayment,
-                        order: $order,
-                        validationId: $validationId,
-                        gatewayResponse: $gatewayResponse,
-                        reason: "Reservation {$reservation->id} has expired.",
-                    );
-                }
-            }
-
-            /*
-             * Aggregate reservation quantities by variant.
-             * Use integer milliunits to avoid floating-point errors.
-             */
-            $requiredQuantities = [];
-
-            foreach ($reservations as $reservation) {
-                $variantId = (int) $reservation->variant_id;
-
-                $requiredQuantities[$variantId] =
-                    ($requiredQuantities[$variantId] ?? 0)
-                    + $this->toMilliUnits($reservation->quantity);
-            }
-
-            /*
-             * Lock inventory rows in a consistent order.
-             */
-            $inventories = Inventory::query()
-                ->whereIn(
-                    'variant_id',
-                    array_keys($requiredQuantities),
-                )
-                ->orderBy('variant_id')
-                ->lockForUpdate()
-                ->get()
-                ->keyBy('variant_id');
-
-            /*
-             * Check every inventory row before updating any of them.
-             */
-            foreach ($requiredQuantities as $variantId => $requiredQuantity) {
-                $inventory = $inventories->get($variantId);
-
-                if (! $inventory) {
-                    return $this->recordPaymentForManualReview(
-                        payment: $lockedPayment,
-                        order: $order,
-                        validationId: $validationId,
-                        gatewayResponse: $gatewayResponse,
-                        reason: "Inventory is missing for variant {$variantId}.",
-                    );
-                }
-
-                $reservedQuantity = $this->toMilliUnits($inventory->reserved);
-                $onHandQuantity = $this->toMilliUnits($inventory->on_hand);
-
-                if ($reservedQuantity < $requiredQuantity) {
-                    return $this->recordPaymentForManualReview(
-                        payment: $lockedPayment,
-                        order: $order,
-                        validationId: $validationId,
-                        gatewayResponse: $gatewayResponse,
-                        reason: "Reserved stock is insufficient for variant {$variantId}.",
-                    );
-                }
-
-                if ($onHandQuantity < $requiredQuantity) {
-                    return $this->recordPaymentForManualReview(
-                        payment: $lockedPayment,
-                        order: $order,
-                        validationId: $validationId,
-                        gatewayResponse: $gatewayResponse,
-                        reason: "On-hand stock is insufficient for variant {$variantId}.",
-                    );
-                }
-            }
-
-            /*
-             * All checks passed. Record payment as paid.
-             */
-            $this->markPaymentAsPaid(
-                payment: $lockedPayment,
-                validationId: $validationId,
-                gatewayResponse: $gatewayResponse,
-            );
-
-            /*
-             * Fulfil inventory reservations.
-             */
-            foreach ($requiredQuantities as $variantId => $requiredQuantity) {
-                $inventory = $inventories->get($variantId);
-
-                $onHandQuantity = $this->toMilliUnits($inventory->on_hand);
-                $reservedQuantity = $this->toMilliUnits($inventory->reserved);
-
-                $inventory->on_hand = $this->fromMilliUnits(
-                    $onHandQuantity - $requiredQuantity,
-                );
-
-                $inventory->reserved = $this->fromMilliUnits(
-                    $reservedQuantity - $requiredQuantity,
-                );
-
-                $inventory->save();
-            }
-
-            /*
-             * Mark all reservations as fulfilled.
-             */
-            foreach ($reservations as $reservation) {
-                $reservation->status = InventoryReservationStatus::FULFILLED;
-                $reservation->save();
-            }
+            $this->markPaymentAsPaid($lockedPayment, $validationId, $gatewayResponse);
 
             /*
              * Update order payment status.
              */
             $order->payment_status = PaymentStatus::PAID;
             $order->save();
+            $this->couponRedemptionService->apply($order);
 
             /*
              * Change order status through the existing status service.
@@ -473,47 +336,6 @@ class SslcommerzOrderConfirmationService
 
         return ((int) $whole * 100)
             + (int) str_pad($fraction, 2, '0');
-    }
-
-    /**
-     * Convert a decimal inventory quantity into integer milliunits.
-     */
-    private function toMilliUnits(string|int|float|null $value): int
-    {
-        $value = trim((string) ($value ?? '0'));
-
-        if (! preg_match('/^\d+(?:\.\d{1,3})?$/', $value)) {
-            throw new RuntimeException(
-                "Invalid inventory quantity: {$value}"
-            );
-        }
-
-        [$whole, $fraction] = array_pad(
-            explode('.', $value, 2),
-            2,
-            '',
-        );
-
-        return ((int) $whole * 1000)
-            + (int) str_pad($fraction, 3, '0');
-    }
-
-    /**
-     * Convert integer milliunits back into a decimal string.
-     */
-    private function fromMilliUnits(int $value): string
-    {
-        if ($value < 0) {
-            throw new RuntimeException(
-                'Inventory quantity cannot be negative.'
-            );
-        }
-
-        return sprintf(
-            '%d.%03d',
-            intdiv($value, 1000),
-            $value % 1000,
-        );
     }
 
     /**

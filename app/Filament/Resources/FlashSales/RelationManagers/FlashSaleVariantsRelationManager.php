@@ -37,23 +37,21 @@ class FlashSaleVariantsRelationManager extends RelationManager
     {
         return $table
             ->modifyQueryUsing(
-                fn(Builder $query) => $query->reorder()
+                fn (Builder $query) => $query->reorder()
             )
             ->columns([
                 TextColumn::make('product.name')
                     ->label('Product')
                     ->searchable()
                     ->sortable(
-                        query: fn(Builder $query, string $direction) =>
-                        $query->orderBy('products.name', $direction)
+                        query: fn (Builder $query, string $direction) => $query->orderBy('products.name', $direction)
                     ),
 
                 TextColumn::make('sku')
                     ->label('SKU')
                     ->searchable()
                     ->sortable(
-                        query: fn(Builder $query, string $direction) =>
-                        $query->orderBy('variants.sku', $direction)
+                        query: fn (Builder $query, string $direction) => $query->orderBy('variants.sku', $direction)
                     )
                     ->copyable(),
 
@@ -61,8 +59,7 @@ class FlashSaleVariantsRelationManager extends RelationManager
                     ->label('Flash Sale Price')
                     ->money('BDT')
                     ->sortable(
-                        query: fn(Builder $query, string $direction) =>
-                        $query->orderBy(
+                        query: fn (Builder $query, string $direction) => $query->orderBy(
                             'flash_sale_variants.sale_price',
                             $direction
                         )
@@ -72,8 +69,7 @@ class FlashSaleVariantsRelationManager extends RelationManager
                     ->label('Quantity Limit')
                     ->placeholder('Unlimited')
                     ->sortable(
-                        query: fn(Builder $query, string $direction) =>
-                        $query->orderBy(
+                        query: fn (Builder $query, string $direction) => $query->orderBy(
                             'flash_sale_variants.quantity_limit',
                             $direction
                         )
@@ -87,8 +83,7 @@ class FlashSaleVariantsRelationManager extends RelationManager
                     ->label('Regular Sale Price')
                     ->money('BDT')
                     ->sortable(
-                        query: fn(Builder $query, string $direction) =>
-                        $query->orderBy('variants.sale_price', $direction)
+                        query: fn (Builder $query, string $direction) => $query->orderBy('variants.sale_price', $direction)
                     ),
             ])
             ->headerActions([
@@ -101,43 +96,44 @@ class FlashSaleVariantsRelationManager extends RelationManager
                         'product.name',
                     ])
                     ->recordSelect(
-                        fn(Select $select) => $select
+                        fn (Select $select) => $select
                             ->placeholder('Type product name or SKU to search...')
                             ->searchable()
                             ->searchDebounce(400)
                             ->getSearchResultsUsing(
-                                fn(string $search): array => Variant::query()
+                                fn (string $search): array => Variant::query()
+                                    ->whereHas('product')
                                     ->where(function (Builder $query) use ($search) {
                                         $query
                                             ->where('sku', 'like', "%{$search}%")
                                             ->orWhereHas(
                                                 'product',
-                                                fn(Builder $productQuery) => $productQuery
+                                                fn (Builder $productQuery) => $productQuery
                                                     ->where('name', 'like', "%{$search}%")
                                             );
                                     })
                                     ->with('product')
                                     ->limit(20)
                                     ->get()
-                                    ->mapWithKeys(fn(Variant $variant) => [
+                                    ->mapWithKeys(fn (Variant $variant) => [
                                         $variant->id => (
                                             ($variant->product?->name ?? 'Unknown Product')
-                                            . ' — '
-                                            . $variant->sku
+                                            .' — '
+                                            .$variant->sku
                                         ),
                                     ])
                                     ->all()
                             )
                             ->getOptionLabelUsing(
-                                fn($value): ?string => ($variant = $value
+                                fn ($value): ?string => ($variant = $value
                                     ? Variant::query()->with('product')->find($value)
                                     : null)
                                     ? (($variant->product?->name ?? 'Unknown Product')
-                                        . ' — ' . $variant->sku)
+                                        .' — '.$variant->sku)
                                     : null
                             )
                     )
-                    ->form(fn(AttachAction $action): array => [
+                    ->form(fn (AttachAction $action): array => [
                         $action->getRecordSelect(),
                         FlashSalePriceField::make(),
                         FlashSaleQuantityField::make(),
@@ -147,7 +143,7 @@ class FlashSaleVariantsRelationManager extends RelationManager
                 Action::make('editFlashSale')
                     ->label('Edit Sale')
                     ->icon('heroicon-o-pencil-square')
-                    ->fillForm(fn(Variant $record): array => [
+                    ->fillForm(fn (Variant $record): array => [
                         'sale_price' => $record->pivot->sale_price,
                         'quantity_limit' => $record->pivot->quantity_limit,
                     ])
@@ -165,8 +161,7 @@ class FlashSaleVariantsRelationManager extends RelationManager
                                 $record->getKey(),
                                 [
                                     'sale_price' => $data['sale_price'],
-                                    'quantity_limit' =>
-                                    $data['quantity_limit'] ?? null,
+                                    'quantity_limit' => $data['quantity_limit'] ?? null,
                                 ],
                             );
                     }),

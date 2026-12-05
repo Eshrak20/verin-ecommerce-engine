@@ -33,7 +33,7 @@ class CheckoutCartService
             ->lockForUpdate()
             ->first();
 
-        if (!$cart) {
+        if (! $cart) {
             throw ValidationException::withMessages([
                 'cart_item_ids' => 'Your cart is empty or unavailable.',
             ]);
@@ -53,16 +53,39 @@ class CheckoutCartService
             ]);
         }
 
+        return [
+            'cart' => $cart,
+            ...$this->prepareItems($cartItems->map(fn ($item): array => [
+                'cart_item_id' => $item->id,
+                'variant_id' => $item->variant_id,
+                'quantity' => $item->quantity,
+            ])->all(), 'cart_item_ids'),
+        ];
+    }
+
+    /**
+     * @param  list<array{variant_id: int, quantity: int, cart_item_id?: int}>  $items
+     */
+    public function prepareGuest(array $items): array
+    {
+        return $this->prepareItems(
+            collect($items)->sortBy('variant_id')->values()->all(),
+            'items',
+        );
+    }
+
+    private function prepareItems(array $items, string $errorField): array
+    {
         $preparedItems = [];
         $productsForDelivery = collect();
         $subtotal = 0.0;
 
-        foreach ($cartItems as $cartItem) {
-            $quantity = round((float) $cartItem->quantity, 3);
+        foreach ($items as $item) {
+            $quantity = round((float) $item['quantity'], 3);
 
             if ($quantity < 1) {
                 throw ValidationException::withMessages([
-                    'cart_item_ids' => 'Every selected item must have a quantity of at least one.',
+                    $errorField => 'Every selected item must have a quantity of at least one.',
                 ]);
             }
 
@@ -72,18 +95,18 @@ class CheckoutCartService
                     'product.deliveryCharge',
                     'attributeValues.attribute',
                 ])
-                ->whereKey($cartItem->variant_id)
+                ->whereKey($item['variant_id'])
                 ->lockForUpdate()
                 ->first();
 
             if (
-                !$variant
-                || !$variant->status
-                || !$variant->product
-                || !$variant->product->is_active
+                ! $variant
+                || ! $variant->status
+                || ! $variant->product
+                || ! $variant->product->is_active
             ) {
                 throw ValidationException::withMessages([
-                    'cart_item_ids' => 'A selected product variant is no longer available.',
+                    $errorField => 'A selected product variant is no longer available.',
                 ]);
             }
 
@@ -99,15 +122,15 @@ class CheckoutCartService
                 ->lockForUpdate()
                 ->first();
 
-            if (!$inventory) {
+            if (! $inventory) {
                 throw ValidationException::withMessages([
-                    'cart_item_ids' => "Stock information is missing for SKU {$variant->sku}.",
+                    $errorField => "Stock information is missing for SKU {$variant->sku}.",
                 ]);
             }
 
             if ((float) $inventory->available < $quantity) {
                 throw ValidationException::withMessages([
-                    'cart_item_ids' => "Insufficient stock for SKU {$variant->sku}. Available quantity: {$inventory->available}.",
+                    $errorField => "Insufficient stock for SKU {$variant->sku}. Available quantity: {$inventory->available}.",
                 ]);
             }
 
@@ -118,7 +141,7 @@ class CheckoutCartService
 
             if ($unitPrice < 0) {
                 throw ValidationException::withMessages([
-                    'cart_item_ids' => 'A selected product has an invalid price.',
+                    $errorField => 'A selected product has an invalid price.',
                 ]);
             }
 
@@ -128,7 +151,7 @@ class CheckoutCartService
 
             // Prepare variant attribute snapshots.
             $attributeValues = $variant->attributeValues
-                ->map(fn($attributeValue) => [
+                ->map(fn ($attributeValue) => [
                     'attribute' => $attributeValue->attribute?->name,
                     'value' => $attributeValue->value,
                 ])
@@ -136,16 +159,16 @@ class CheckoutCartService
                 ->all();
 
             $variantName = collect($attributeValues)
-                ->map(fn(array $attribute) => trim(
+                ->map(fn (array $attribute) => trim(
                     ($attribute['attribute'] ?? '')
-                    . ': '
-                    . ($attribute['value'] ?? '')
+                    .': '
+                    .($attribute['value'] ?? '')
                 ))
-                ->filter(fn(string $value) => $value !== ':')
+                ->filter(fn (string $value) => $value !== ':')
                 ->implode(', ');
 
             $preparedItems[] = [
-                'cart_item_id' => $cartItem->id,
+                'cart_item_id' => $item['cart_item_id'] ?? null,
                 'variant' => $variant,
                 'inventory' => $inventory,
                 'quantity' => $quantity,
@@ -161,7 +184,7 @@ class CheckoutCartService
         // Calculate delivery charges for unique products.
         $insideDhakaDeliveryCharge = round(
             $productsForDelivery->sum(
-                fn($product) => (float) (
+                fn ($product) => (float) (
                     $product->deliveryCharge?->inside_dhaka_charge ?? 0
                 )
             ),
@@ -170,7 +193,7 @@ class CheckoutCartService
 
         $outsideDhakaDeliveryCharge = round(
             $productsForDelivery->sum(
-                fn($product) => (float) (
+                fn ($product) => (float) (
                     $product->deliveryCharge?->outside_dhaka_charge ?? 0
                 )
             ),
@@ -180,7 +203,6 @@ class CheckoutCartService
         $subtotal = round($subtotal, 2);
 
         return [
-            'cart' => $cart,
             'items' => $preparedItems,
             'products' => $productsForDelivery,
 

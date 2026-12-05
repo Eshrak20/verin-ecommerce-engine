@@ -30,8 +30,8 @@ class CouponController extends Controller
         $validated = $request->validate([
             'code' => ['required', 'string', 'max:64'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
-            'items.*.variant_id' => ['required', 'integer', 'distinct', 'exists:product_variants,id'],
-            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:100'],
+            'items.*.variant_id' => ['required', 'integer', 'distinct', 'exists:variants,id'],
+            'items.*.quantity' => ['required', 'numeric', 'min:1', 'max:100'],
         ]);
 
         try {

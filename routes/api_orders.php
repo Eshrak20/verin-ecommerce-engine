@@ -1,8 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\Api\V1\ParcelController;
 use Illuminate\Support\Facades\Route;
-
 
 Route::prefix('orders')
     ->name('orders.')
@@ -15,3 +15,9 @@ Route::prefix('orders')
         Route::post('/{order}/cancel', 'cancel')
             ->name('cancel');
     });
+
+Route::get('/parcels', [ParcelController::class, 'index'])->name('parcels.index');
+Route::get('/orders/{order}/tracking', [ParcelController::class, 'show'])
+    ->whereNumber('order')
+    ->middleware('throttle:20,1')
+    ->name('orders.tracking');

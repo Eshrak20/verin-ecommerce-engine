@@ -6,7 +6,12 @@ use App\Enums\Order\OrderStatus;
 use App\Enums\Order\PaymentMethod;
 use App\Enums\Payment\PaymentStatus;
 use App\Models\Order;
+use App\Models\User;
+use App\Services\Coupons\CouponRedemptionService;
+use App\Services\Coupons\CouponValidationService;
+use App\Services\Integration\IntegrationSettingsService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -19,6 +24,9 @@ class OrderService
         private OrderItemService $orderItemService,
         private InventoryReservationService $inventoryReservationService,
         private OrderPaymentService $orderPaymentService,
+        private CouponValidationService $couponValidationService,
+        private CouponRedemptionService $couponRedemptionService,
+        private IntegrationSettingsService $integrationSettings,
     ) {}
 
     /**
@@ -35,9 +43,27 @@ class OrderService
             ]);
         }
 
-        $this->validateCheckoutData($data);
+        return $this->createOrder($data, $userId, $discountAmount);
+    }
 
-        $paymentMethod = $data['payment_method'];
+    public function createFromGuestCheckout(array $data): Order
+    {
+        Validator::make($data, [
+            'items' => ['required', 'array', 'list', 'min:1', 'max:50'],
+            'items.*' => ['required', 'array:variant_id,quantity'],
+            'items.*.variant_id' => ['required', 'integer', 'min:1', 'distinct'],
+            'items.*.quantity' => ['required', 'integer', 'min:1'],
+            'coupon_code' => ['prohibited'],
+        ])->validate();
+
+        return $this->createOrder($data, null);
+    }
+
+    private function createOrder(array $data, ?int $userId, float $discountAmount = 0): Order
+    {
+        $this->validateCheckoutData($data, isGuest: $userId === null);
+
+        $paymentMethod = $data['payment_method'] ?? null;
 
         if (is_string($paymentMethod)) {
             $paymentMethod = PaymentMethod::tryFrom($paymentMethod);
@@ -49,10 +75,26 @@ class OrderService
             ]);
         }
 
+        $enabled = match ($paymentMethod) {
+            PaymentMethod::COD => true,
+            PaymentMethod::SSLCOMMERZ => $this->integrationSettings->sslcommerzEnabled(),
+            PaymentMethod::Manual => $this->integrationSettings->manualPaymentEnabled(),
+        };
+
+        if (! $enabled) {
+            throw ValidationException::withMessages([
+                'payment_method' => 'The selected payment method is currently disabled.',
+            ]);
+        }
+
+        $manualPayment = $paymentMethod === PaymentMethod::Manual
+            ? $this->orderPaymentService->validateManualPayment($data)
+            : null;
+
         $deliveryArea = $data['delivery_area'];
 
         // IDs of the cart items selected by the customer.
-        $selectedCartItemIds = $data['cart_item_ids'];
+        $selectedCartItemIds = $data['cart_item_ids'] ?? [];
 
         return DB::transaction(function () use (
             $data,
@@ -61,13 +103,28 @@ class OrderService
             $deliveryArea,
             $discountAmount,
             $selectedCartItemIds,
+            $manualPayment,
         ): Order {
 
             // 1. Prepare only selected cart items.
-            $checkout = $this->checkoutCartService->prepare(
-                userId: $userId,
-                cartItemIds: $selectedCartItemIds,
-            );
+            $checkout = $userId === null
+                ? $this->checkoutCartService->prepareGuest($data['items'])
+                : $this->checkoutCartService->prepare($userId, $selectedCartItemIds);
+
+            $couponQuote = null;
+            if ($userId !== null && filled($data['coupon_code'] ?? null)) {
+                $couponQuote = $this->couponValidationService->validateForUser(
+                    code: (string) $data['coupon_code'],
+                    userId: $userId,
+                    items: array_map(
+                        fn (array $item): array => [
+                            'variant_id' => $item['variant']->id,
+                            'quantity' => $item['quantity'],
+                        ],
+                        $checkout['items'],
+                    ),
+                );
+            }
 
             // 2. Calculate delivery charge using selected products only.
             $shippingCharge = $this->deliveryChargeService->calculate(
@@ -78,7 +135,9 @@ class OrderService
             // 3. Calculate final order totals.
             $pricing = $this->orderPricingService->calculate(
                 subtotal: $checkout['subtotal'],
-                discountAmount: $discountAmount,
+                discountAmount: $couponQuote !== null
+                    ? (float) $couponQuote['coupon_discount']
+                    : $discountAmount,
                 shippingCharge: $shippingCharge,
             );
 
@@ -86,14 +145,29 @@ class OrderService
                 ? PaymentStatus::UNPAID
                 : PaymentStatus::PENDING;
 
+            // Keep guest contact and address data on the order only.
+            $customerId = $userId;
+            if ($customerId === null) {
+                $guest = new User;
+                $guest->forceFill([
+                    'name' => 'Guest',
+                    'email' => 'guest-'.Str::uuid().'@guest.invalid',
+                    'password' => Str::random(64),
+                    'is_active' => false,
+                    'is_guest' => true,
+                ])->save();
+
+                $customerId = $guest->id;
+            }
+
             // 4. Create the order.
             $order = Order::query()->create([
                 'order_number' => 'ORD-'
-                    . now()->format('Ymd')
-                    . '-'
-                    . Str::upper(Str::random(10)),
+                    .now()->format('Ymd')
+                    .'-'
+                    .Str::upper(Str::random(10)),
 
-                'user_id' => $userId,
+                'user_id' => $customerId,
                 'customer_name' => trim($data['customer_name']),
                 'customer_phone' => trim($data['customer_phone']),
                 'customer_email' => $data['customer_email'] ?? null,
@@ -112,13 +186,30 @@ class OrderService
                 'currency' => 'BDT',
 
                 'customer_note' => $data['customer_note'] ?? null,
+                'coupon_id' => $couponQuote['coupon']['id'] ?? null,
+                'coupon_code' => $couponQuote['coupon']['code'] ?? null,
             ]);
+
+            $discounts = [];
+            foreach ($couponQuote['lines'] ?? [] as $line) {
+                $discounts[(int) $line['variant_id']] = (float) $line['coupon_discount'];
+            }
 
             // 5. Create order item snapshots.
             $this->orderItemService->createItems(
                 order: $order,
                 preparedItems: $checkout['items'],
+                discounts: $discounts,
             );
+
+            if ($couponQuote !== null) {
+                $this->couponRedemptionService->reserve(
+                    order: $order,
+                    couponId: (int) $couponQuote['coupon']['id'],
+                    discount: (float) $couponQuote['coupon_discount'],
+                    applyImmediately: $paymentMethod === PaymentMethod::COD,
+                );
+            }
 
             // 6. Reserve inventory for selected items only.
             $this->inventoryReservationService->reserve(
@@ -132,17 +223,20 @@ class OrderService
                 order: $order,
                 paymentMethod: $paymentMethod,
                 paymentStatus: $paymentStatus,
+                manualPayment: $manualPayment,
             );
 
             $this->orderPaymentService->recordInitialStatus(
                 order: $order,
-                userId: $userId,
+                userId: $customerId,
             );
 
             // 8. Remove only successfully ordered cart items.
-            $checkout['cart']->items()
-                ->whereIn('id', $selectedCartItemIds)
-                ->delete();
+            if ($userId !== null) {
+                $checkout['cart']->items()
+                    ->whereIn('id', $selectedCartItemIds)
+                    ->delete();
+            }
 
             return $order->load([
                 'items',
@@ -156,7 +250,7 @@ class OrderService
     /**
      * Validate checkout data.
      */
-    private function validateCheckoutData(array $data): void
+    private function validateCheckoutData(array $data, bool $isGuest): void
     {
         if (
             ! is_string($data['customer_name'] ?? null)
@@ -190,6 +284,10 @@ class OrderService
             throw ValidationException::withMessages([
                 'delivery_area' => 'The selected delivery area is invalid.',
             ]);
+        }
+
+        if ($isGuest) {
+            return;
         }
 
         // Validate selected cart items.

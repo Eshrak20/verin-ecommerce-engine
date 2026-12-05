@@ -2,12 +2,14 @@
 
 namespace App\Filament\Resources\Products\Tables;
 
+use App\Filament\Resources\Products\ProductResource;
 use App\Models\Product;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Carbon;
 
@@ -37,14 +39,14 @@ class ProductsTable
                     ->searchable()
                     ->sortable()
                     ->limit(35)
-                    ->tooltip(fn(Product $record): string => $record->name),
+                    ->tooltip(fn (Product $record): string => $record->name),
 
                 TextColumn::make('slug')
                     ->label('Slug')
                     ->searchable()
                     ->sortable()
                     ->limit(35)
-                    ->tooltip(fn(Product $record): string => $record->slug)
+                    ->tooltip(fn (Product $record): string => $record->slug)
                     ->copyable()
                     ->copyMessage('Product slug copied')
                     ->copyMessageDuration(1500),
@@ -53,20 +55,33 @@ class ProductsTable
                     ->label('Featured')
                     ->boolean(),
 
-                IconColumn::make('is_active')
+                TextColumn::make('catalog_status')
                     ->label('Status')
-                    ->boolean(),
+                    ->badge()
+                    ->state(fn (Product $record): string => match (true) {
+                        $record->trashed() => 'Archived',
+                        $record->is_active => 'Active',
+                        default => 'Inactive',
+                    })
+                    ->color(fn (string $state): string => $state === 'Active' ? 'success' : 'gray'),
 
             ])
             ->filters([
-                //
+                TrashedFilter::make()->label('Archived products')
+                    ->trueLabel('Include archived products')
+                    ->falseLabel('Only archived products'),
             ])
             ->recordActions([
                 EditAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->label('Archive Selected Products')
+                        ->modalHeading('Archive Selected Products')
+                        ->modalDescription('Remove the selected products from the storefront and keep their history.')
+                        ->modalSubmitActionLabel('Archive')
+                        ->authorize(fn (): bool => ProductResource::canDeleteAny()),
                 ]),
             ]);
     }

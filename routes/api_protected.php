@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\CartController;
+use App\Http\Controllers\Api\V1\CouponController;
 use App\Http\Controllers\Api\V1\ProductReviewController;
 use App\Http\Controllers\Api\V1\WishlistController;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +27,10 @@ Route::prefix('cart')
         Route::delete('/items/{item}', 'destroy');
         Route::delete('/', 'clear');
     });
+
+Route::post('/coupons/validate', [CouponController::class, 'validateCoupon'])
+    ->middleware('throttle:coupon-validation')
+    ->name('coupons.validate');
 
 // Protected Product Review Store (Throttled)
 Route::controller(ProductReviewController::class)->group(function () {

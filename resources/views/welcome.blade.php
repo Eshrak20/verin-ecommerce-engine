@@ -4,11 +4,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#030806">
+    <meta name="theme-color" content="#100b06">
 
-    <title>Ecommerce Engine iLabs360</title>
-
-    <link rel="preload" as="image" type="image/webp" href="{{ asset('logo/logo-dark-theme.webp') }}">
+    <title>Ecommerce Engine</title>
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700|jetbrains-mono:500" rel="stylesheet">
@@ -35,9 +33,9 @@
                 <svg viewBox="0 0 184 184" aria-hidden="true">
                     <defs>
                         <linearGradient id="ringGradient" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0%" stop-color="#3dfc8f" />
-                            <stop offset="70%" stop-color="#7dffb3" />
-                            <stop offset="100%" stop-color="#b6ffd6" />
+                            <stop offset="0%" stop-color="#f59e0b" />
+                            <stop offset="70%" stop-color="#fcd34d" />
+                            <stop offset="100%" stop-color="#fde68a" />
                         </linearGradient>
                     </defs>
 
@@ -82,19 +80,8 @@
         <main class="hero">
             <section class="card reveal" style="--i:0">
 
-                <picture class="logo reveal" style="--i:1">
-                    <source srcset="{{ asset('logo/logo-dark-theme.webp') }}" type="image/webp">
-
-                    <img src="{{ asset('logo/logo-dark-theme.png') }}" alt="iLabs360" width="1200" height="272">
-                </picture>
-
-                <p class="eyebrow reveal" style="--i:2">
-                    Ecommerce Engine
-                </p>
-
                 <h1 class="title reveal" style="--i:3">
-                    Welcome to <span class="glow">iLabs360</span><br>
-                    Ecommerce Engine Platform
+                    Welcome to <span class="glow">Ecommerce Engine</span>
                 </h1>
 
                 <p class="subtitle reveal" style="--i:4">
@@ -123,7 +110,7 @@
 
                 <!-- Quick Links -->
                 <div class="quick-links reveal" style="--i:7">
-                    <a href="{{ url('/admin') }}" class="quick-link" target="_blank" rel="noopener noreferrer">
+                    <a href="{{ route('filament.admin.pages.dashboard') }}" class="quick-link" target="_blank" rel="noopener noreferrer">
                         Admin Panel
                     </a>
 
@@ -161,19 +148,12 @@
         <footer class="footer reveal" style="--i:8">
             <span>
                 &copy; {{ date('Y') }}
-                <strong>iLabs360</strong>.
+                <strong>Ecommerce Engine</strong>.
                 All rights reserved.
             </span>
 
             <span>
                 PHP {{ PHP_VERSION }}
-            </span>
-
-            <span>
-                This product is created by
-                <a href="https://ilabs360.com/" target="_blank" rel="noopener noreferrer">
-                    <strong>iLabs360 Team</strong>
-                </a>
             </span>
         </footer>
 

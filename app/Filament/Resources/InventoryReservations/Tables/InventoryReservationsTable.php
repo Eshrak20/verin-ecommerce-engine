@@ -12,7 +12,7 @@ class InventoryReservationsTable
     {
         return $table
             ->columns([
-                TextColumn::make('variant.product.name')
+                TextColumn::make('variant.historicalProduct.name')
                     ->label('Product')
                     ->searchable()
                     ->sortable(),

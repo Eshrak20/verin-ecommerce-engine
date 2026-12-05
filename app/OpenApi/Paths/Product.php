@@ -6,11 +6,35 @@ use OpenApi\Attributes as OA;
 
 class Product
 {
+    #[OA\Post(
+        path: '/api/v1/products/search',
+        summary: 'Search the catalog',
+        description: 'Try the example query, or enter part of a product name from your local catalog. An empty result is valid.',
+        tags: ['Products'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['q'],
+                properties: [
+                    new OA\Property(property: 'q', type: 'string', maxLength: 100, minLength: 1, example: 'shirt'),
+                    new OA\Property(property: 'per_page', type: 'integer', maximum: 100, minimum: 1, example: 10),
+                    new OA\Property(property: 'page', type: 'integer', minimum: 1, example: 1),
+                ],
+            ),
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Search results returned.'),
+            new OA\Response(response: 401, description: 'Missing or invalid API token.'),
+            new OA\Response(response: 422, description: 'Invalid search request.'),
+        ],
+    )]
+    public function search(): void {}
+
     #[OA\Get(
         path: '/api/v1/products/{slug}',
         operationId: 'getProductDetails',
         summary: 'Get product details by slug',
-        description: 'Retrieve a product and its variants using its unique slug. No API token is required.',
+        description: 'Retrieve a product and its variants using its unique slug. Replace the example with a slug from product search.',
         tags: ['Products'],
         parameters: [
             new OA\Parameter(
@@ -20,7 +44,7 @@ class Product
                 required: true,
                 schema: new OA\Schema(
                     type: 'string',
-                    example: 'minikat-chal'
+                    example: 'demo-shirt'
                 )
             ),
         ],

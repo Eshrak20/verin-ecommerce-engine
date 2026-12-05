@@ -13,10 +13,10 @@
             gap: 8px;
             max-width: 40%;
             padding: 8px 14px;
-            border: 1px solid #bbf7d0;
+            border: 1px solid #fde68a;
             border-radius: 999px;
-            background: #f0fdf4;
-            color: #166534;
+            background: #fffbeb;
+            color: #78350f;
             z-index: 10;
         "
     >
@@ -26,7 +26,7 @@
                 height: 8px;
                 min-width: 8px;
                 border-radius: 50%;
-                background: #22c55e;
+                background: #f59e0b;
             "
         ></span>
 

@@ -2,12 +2,18 @@
 
 namespace App\Filament\Resources\Payments;
 
+use App\Enums\Order\PaymentMethod;
 use App\Enums\Payment\PaymentStatus;
 use App\Filament\Resources\Payments\Pages\ListPayments;
 use App\Filament\Resources\Payments\Pages\ViewPayment;
 use App\Models\Payment;
+use App\Models\User;
+use App\Services\Integration\IntegrationSettingsService;
+use App\Services\Payment\ManualPaymentReviewService;
+use App\Support\Rbac\AuthorizesPermissions;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
@@ -65,7 +71,9 @@ class PaymentResource extends Resource
 
                     TextEntry::make('currency'),
 
-                    TextEntry::make('gateway'),
+                    TextEntry::make('gateway')
+                        ->label('Provider')
+                        ->formatStateUsing(fn (string $state): string => IntegrationSettingsService::MANUAL_PAYMENT_PROVIDERS[$state] ?? $state),
 
                     TextEntry::make('transaction_id'),
 
@@ -167,6 +175,10 @@ class PaymentResource extends Resource
                     ->badge()
                     ->formatStateUsing(fn ($state) => $state?->value ?? $state),
 
+                TextColumn::make('gateway')
+                    ->label('Provider')
+                    ->formatStateUsing(fn (string $state): string => IntegrationSettingsService::MANUAL_PAYMENT_PROVIDERS[$state] ?? $state),
+
                 TextColumn::make('status')
                     ->badge()
                     ->formatStateUsing(fn ($state) => $state?->value ?? $state)
@@ -237,12 +249,55 @@ class PaymentResource extends Resource
             ->recordActions([
                 ViewAction::make(),
 
+                Action::make('verifyManualPayment')
+                    ->label('Verify Manual Payment')
+                    ->icon('heroicon-o-check-circle')
+                    ->authorize(fn (): bool => AuthorizesPermissions::check(
+                        auth()->user() instanceof User ? auth()->user() : null,
+                        'payments.verify_manual',
+                    ))
+                    ->visible(fn (Payment $record): bool => $record->payment_method === PaymentMethod::Manual
+                        && $record->status === PaymentStatus::PENDING
+                        && $record->manual_review_required)
+                    ->modalDescription(fn (Payment $record): string => sprintf(
+                        'Check transaction %s in the receiving %s account for %s %s before approving.',
+                        $record->transaction_id,
+                        IntegrationSettingsService::MANUAL_PAYMENT_PROVIDERS[$record->gateway] ?? $record->gateway,
+                        $record->currency,
+                        $record->amount,
+                    ))
+                    ->schema([
+                        Select::make('decision')
+                            ->options([
+                                'approve' => 'Approve payment and confirm order',
+                                'reject' => 'Reject payment and cancel order',
+                            ])
+                            ->required(),
+                        Textarea::make('manual_review_notes')
+                            ->label('Review Notes')
+                            ->required()
+                            ->maxLength(5000),
+                    ])
+                    ->successNotificationTitle('Manual payment reviewed')
+                    ->action(function (Action $action, Payment $record, array $data, ManualPaymentReviewService $service): void {
+                        $reviewer = auth()->user();
+                        abort_unless($reviewer instanceof User, 403);
+
+                        $service->review(
+                            $record,
+                            $reviewer,
+                            $data['decision'] === 'approve',
+                            $data['manual_review_notes'],
+                        );
+
+                        $action->success();
+                    }),
+
                 Action::make('resolveReview')
                     ->label('Mark as Reviewed')
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
-                    ->visible(fn (Payment $record): bool =>
-                        $record->manual_review_required
+                    ->visible(fn (Payment $record): bool => $record->manual_review_required && $record->payment_method !== PaymentMethod::Manual
                     )
                     ->requiresConfirmation()
                     ->modalHeading('Review Payment')
@@ -269,7 +324,7 @@ class PaymentResource extends Resource
                                 ->lockForUpdate()
                                 ->findOrFail($record->id);
 
-                            if (! $payment->manual_review_required) {
+                            if (! $payment->manual_review_required || $payment->payment_method === PaymentMethod::Manual) {
                                 throw ValidationException::withMessages([
                                     'payment' => 'This payment has already been reviewed.',
                                 ]);

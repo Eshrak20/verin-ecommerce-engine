@@ -10,6 +10,8 @@ enum CourierShipmentStatus: string
     case PICKED_UP = 'picked_up';
     case IN_TRANSIT = 'in_transit';
     case DELIVERED = 'delivered';
+    case PartiallyDelivered = 'partial_delivered';
+    case OnHold = 'hold';
     case FAILED = 'failed';
     case CANCELLED = 'cancelled';
     case RETURNED = 'returned';
@@ -23,6 +25,8 @@ enum CourierShipmentStatus: string
             self::PICKED_UP => 'Picked Up',
             self::IN_TRANSIT => 'In Transit',
             self::DELIVERED => 'Delivered',
+            self::PartiallyDelivered => 'Partially Delivered',
+            self::OnHold => 'On Hold',
             self::FAILED => 'Failed',
             self::CANCELLED => 'Cancelled',
             self::RETURNED => 'Returned',
@@ -32,9 +36,9 @@ enum CourierShipmentStatus: string
     public function color(): string
     {
         return match ($this) {
-            self::PENDING, self::BOOKING => 'warning',
+            self::PENDING, self::BOOKING, self::OnHold => 'warning',
             self::BOOKED, self::PICKED_UP, self::IN_TRANSIT => 'info',
-            self::DELIVERED => 'success',
+            self::DELIVERED, self::PartiallyDelivered => 'success',
             self::FAILED, self::CANCELLED, self::RETURNED => 'danger',
         };
     }

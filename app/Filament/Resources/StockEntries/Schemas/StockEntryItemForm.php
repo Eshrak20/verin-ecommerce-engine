@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\StockEntries\Schemas;
 
 use App\Filament\Resources\StockEntries\Schemas\Components\VariantUnitField;
+use App\Models\StockEntryItem;
 use App\Models\Variant;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Hidden;
@@ -11,6 +12,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Fieldset;
+use Illuminate\Database\Eloquent\Builder;
 
 class StockEntryItemForm
 {
@@ -24,14 +26,20 @@ class StockEntryItemForm
             Select::make('variant_id')
                 ->label('Variant')
                 ->options(
-                    Variant::query()
-                        ->with(['product', 'unit'])
+                    fn (?StockEntryItem $record) => Variant::withTrashed()
+                        ->where(function (Builder $query) use ($record): void {
+                            $query->withoutTrashed()->whereHas('product');
+
+                            if ($record) {
+                                $query->orWhereKey($record->variant_id);
+                            }
+                        })
+                        ->with(['historicalProduct', 'unit'])
                         ->get()
                         ->mapWithKeys(
                             fn (Variant $variant) => [
-                                $variant->id =>
-                                    "{$variant->product->name} — {$variant->sku}"
-                                    . ($variant->unit
+                                $variant->id => "{$variant->historicalProduct->name} — {$variant->sku}"
+                                    .($variant->unit
                                         ? " ({$variant->unit->symbol})"
                                         : ''),
                             ]

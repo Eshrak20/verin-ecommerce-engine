@@ -2,131 +2,57 @@
 
 namespace App\Filament\Resources\StockAdjustments\Schemas;
 
-use App\Models\StockEntryItem;
+use App\Models\StockAdjustmentItem;
 use App\Models\Variant;
 use App\Services\StockService;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rule;
 
 class StockAdjustmentItemForm
 {
-    public static function schema(): array
+    public static function schema(?int $stockEntryId = null, bool $isEditing = false): array
     {
+        $selectedEntry = fn (Get $get): ?int => $stockEntryId ?? $get('../../stock_entry_id');
+
         return [
             Select::make('variant_id')
                 ->label('Variant')
-
-                /*
-                 * Only show variants that exist inside
-                 * the selected Stock Entry.
-                 */
-                ->options(function (Get $get): array {
-                    $stockEntryId = $get('../../stock_entry_id');
-
-                    if (! $stockEntryId) {
-                        return [];
-                    }
-
-                    return Variant::query()
-                        ->whereHas(
-                            'stockEntryItems',
-                            fn ($query) => $query->where(
-                                'stock_entry_id',
-                                $stockEntryId
-                            )
-                        )
-                        ->with('product')
-                        ->get()
-                        ->mapWithKeys(
-                            fn (Variant $variant) => [
-                                $variant->id =>
-                                    "{$variant->product->name} — {$variant->sku}",
-                            ]
-                        )
-                        ->toArray();
-                })
-
+                ->options(fn (Get $get): array => Variant::withTrashed()
+                    ->whereHas('stockEntryItems', fn (Builder $query) => $query
+                        ->where('stock_entry_id', $selectedEntry($get)))
+                    ->with(['historicalProduct', 'unit'])
+                    ->get()
+                    ->mapWithKeys(fn (Variant $variant): array => [
+                        $variant->id => "{$variant->historicalProduct?->name} — {$variant->sku}"
+                            .($variant->unit ? " ({$variant->unit->symbol})" : ''),
+                    ])
+                    ->all())
                 ->searchable()
                 ->preload()
                 ->required()
                 ->live()
-
-                /*
-                 * Do not allow selecting a variant that doesn't
-                 * belong to the selected Stock Entry.
-                 *
-                 * This is server-side validation, not just UI filtering.
-                 */
-                ->rules(function (Get $get): array {
-                    $stockEntryId = $get('../../stock_entry_id');
-
-                    if (! $stockEntryId) {
-                        return [
-                            'required',
-                        ];
-                    }
-
-                    return [
-                        'required',
-                        Rule::exists('stock_entry_items', 'variant_id')
-                            ->where(
-                                fn ($query) => $query->where(
-                                    'stock_entry_id',
-                                    $stockEntryId
-                                )
-                            ),
-                    ];
-                })
-
-                ->disabled(
-                    fn (Get $get): bool =>
-                    ! $get('../../stock_entry_id')
-                )
-
-                ->helperText(
-                    fn (Get $get): string =>
-                    $get('../../stock_entry_id')
-                        ? 'Only variants from the selected stock entry are available.'
-                        : 'Select a stock entry first.'
-                )
-
-                ->afterStateUpdated(function ($state, $set) {
-                    if (! $state) {
-                        $set('system_quantity', 0);
-                        $set('adjustment_quantity', 0);
-                        $set('actual_quantity', 0);
-                        $set('difference', 0);
-
-                        return;
-                    }
-
-                    $variant = Variant::find($state);
-
-                    if (! $variant) {
-                        return;
-                    }
-
-                    $systemQuantity = app(StockService::class)
-                        ->getStock($variant);
+                ->disabled(fn (Get $get): bool => ! $selectedEntry($get))
+                ->rule(fn (Get $get) => Rule::exists('stock_entry_items', 'variant_id')
+                    ->where('stock_entry_id', $selectedEntry($get)))
+                ->afterStateUpdated(function (int|string|null $state, Set $set, ?Model $record): void {
+                    $systemQuantity = self::systemQuantity($state, $record instanceof StockAdjustmentItem ? $record : null);
 
                     $set('system_quantity', $systemQuantity);
                     $set('adjustment_quantity', 0);
                     $set('actual_quantity', $systemQuantity);
                     $set('difference', 0);
-                })
-
-                ->columnSpanFull(),
+                }),
 
             TextInput::make('system_quantity')
-                ->label('System Quantity')
                 ->numeric()
                 ->disabled()
-                ->dehydrated()
-                ->default(0)
-                ->required(),
+                ->default(0),
 
             Select::make('adjustment_type')
                 ->label('Adjustment Type')
@@ -136,74 +62,84 @@ class StockAdjustmentItemForm
                 ])
                 ->required()
                 ->live()
-                ->afterStateUpdated(function ($state, $get, $set) {
-                    self::calculate($get, $set);
-                }),
+                ->afterStateUpdated(self::updatePreview(...)),
 
             TextInput::make('adjustment_quantity')
-                ->label('Adjustment Quantity')
                 ->numeric()
-                ->minValue(1)
+                ->minValue($isEditing ? 0 : 0.001)
+                ->step(0.001)
                 ->required()
-                ->live()
-                ->afterStateUpdated(function ($state, $get, $set) {
-                    self::calculate($get, $set);
-                }),
+                ->live(onBlur: true)
+                ->afterStateUpdated(self::updatePreview(...)),
 
             TextInput::make('actual_quantity')
                 ->label('New Quantity')
                 ->numeric()
                 ->disabled()
-                ->dehydrated()
-                ->default(0)
-                ->required(),
+                ->default(0),
 
             TextInput::make('difference')
-                ->label('Difference')
                 ->numeric()
                 ->disabled()
-                ->dehydrated()
-                ->default(0)
-                ->required(),
+                ->default(0),
 
             Textarea::make('reason')
                 ->label('Item Adjustment Reason')
-                ->rows(2)
-                ->columnSpanFull()
-                ->placeholder(
-                    'Why is this stock being adjusted?'
-                ),
+                ->rows(1),
         ];
     }
 
-    private static function calculate($get, $set): void
+    public static function itemData(array $data, ?StockAdjustmentItem $item = null): array
     {
-        $systemQuantity = (float) ($get('system_quantity') ?? 0);
-        $adjustmentQuantity = (float) ($get('adjustment_quantity') ?? 0);
-        $type = $get('adjustment_type');
+        $systemQuantity = self::systemQuantity($data['variant_id'], $item);
 
-        if (! $type || $adjustmentQuantity < 0) {
-            $set('actual_quantity', $systemQuantity);
-            $set('difference', 0);
+        $actualQuantity = self::actualQuantity(
+            $systemQuantity,
+            (float) $data['adjustment_quantity'],
+            $data['adjustment_type'],
+        );
 
-            return;
+        return [
+            'variant_id' => $data['variant_id'],
+            'system_quantity' => $systemQuantity,
+            'actual_quantity' => $actualQuantity,
+            'difference' => round($actualQuantity - $systemQuantity, 3),
+            'reason' => $data['reason'] ?? null,
+        ];
+    }
+
+    private static function systemQuantity(int|string|null $variantId, ?StockAdjustmentItem $item = null): float
+    {
+        if ($item && (int) $item->variant_id === (int) $variantId) {
+            return (float) $item->system_quantity;
         }
 
-        if ($type === 'increase') {
-            $difference = $adjustmentQuantity;
-        } else {
-            $difference = -$adjustmentQuantity;
-        }
+        $variant = $variantId ? Variant::withTrashed()->find($variantId) : null;
 
-        $actualQuantity = $systemQuantity + $difference;
+        return $variant ? app(StockService::class)->getStock($variant) : 0;
+    }
 
-        // Don't allow negative stock.
-        $actualQuantity = max(0, $actualQuantity);
-
-        // Recalculate difference from actual quantity.
-        $difference = $actualQuantity - $systemQuantity;
+    private static function updatePreview(Get $get, Set $set): void
+    {
+        $systemQuantity = (float) $get('system_quantity');
+        $actualQuantity = self::actualQuantity(
+            $systemQuantity,
+            (float) $get('adjustment_quantity'),
+            $get('adjustment_type'),
+        );
 
         $set('actual_quantity', $actualQuantity);
-        $set('difference', $difference);
+        $set('difference', round($actualQuantity - $systemQuantity, 3));
+    }
+
+    private static function actualQuantity(float $systemQuantity, float $adjustmentQuantity, ?string $type): float
+    {
+        $difference = match ($type) {
+            'increase' => $adjustmentQuantity,
+            'decrease' => -$adjustmentQuantity,
+            default => 0,
+        };
+
+        return round(max(0, $systemQuantity + $difference), 3);
     }
 }

@@ -13,13 +13,29 @@ use App\Services\Order\OrderService;
 use App\Services\Payment\SslcommerzPaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use RuntimeException;
 
 class OrderController extends Controller
 {
     public function __construct(
         private OrderService $orderService,
-    ) {
+    ) {}
+
+    public function paymentMethods(IntegrationSettingsService $settings): JsonResponse
+    {
+        return $this->response(
+            success: true,
+            message: 'Checkout payment methods retrieved successfully.',
+            data: [
+                'cod' => ['enabled' => true],
+                'sslcommerz' => ['enabled' => $settings->sslcommerzEnabled()],
+                'manual' => [
+                    'enabled' => $settings->manualPaymentEnabled(),
+                    'providers' => IntegrationSettingsService::MANUAL_PAYMENT_PROVIDERS,
+                ],
+            ],
+        );
     }
 
     /**
@@ -31,6 +47,29 @@ class OrderController extends Controller
         IntegrationSettingsService $settings,
     ): JsonResponse {
 
+        return $this->placeOrder(
+            $request,
+            $paymentService,
+            $settings,
+            (int) $request->user('sanctum')->getAuthIdentifier(),
+        );
+    }
+
+    public function storeGuest(
+        Request $request,
+        SslcommerzPaymentService $paymentService,
+        IntegrationSettingsService $settings,
+    ): JsonResponse {
+        return $this->placeOrder($request, $paymentService, $settings, null);
+    }
+
+    private function placeOrder(
+        Request $request,
+        SslcommerzPaymentService $paymentService,
+        IntegrationSettingsService $settings,
+        ?int $userId,
+    ): JsonResponse {
+        $isGuest = $userId === null;
         $validated = $request->validate([
             'customer_name' => ['required', 'string', 'max:255'],
 
@@ -43,7 +82,7 @@ class OrderController extends Controller
 
             'customer_phone' => ['required', 'string', 'max:30'],
 
-            'shipping_address' => ['required', 'array'],
+            'shipping_address' => ['required', $isGuest ? 'array:address,city,district' : 'array'],
             'shipping_address.address' => ['required', 'string'],
             'shipping_address.city' => ['required', 'string'],
             'shipping_address.district' => ['required', 'string'],
@@ -57,22 +96,27 @@ class OrderController extends Controller
             'payment_method' => [
                 'required',
                 'string',
-                'in:sslcommerz,cod',
+                Rule::enum(PaymentMethod::class),
             ],
 
-            'customer_note' => ['nullable', 'string', 'max:2000'],
+            'payment_provider' => ['prohibited_unless:payment_method,manual', 'nullable', 'string'],
+            'transaction_id' => ['prohibited_unless:payment_method,manual', 'nullable', 'string'],
 
-            'cart_item_ids' => ['required', 'array', 'list', 'min:1'],
-            'cart_item_ids.*' => ['required', 'integer', 'distinct'],
+            'customer_note' => ['nullable', 'string', 'max:2000'],
+            ...($isGuest ? [
+                'coupon_code' => ['prohibited'],
+                'cart_item_ids' => ['prohibited'],
+                'items' => ['required', 'array'],
+            ] : [
+                'coupon_code' => ['nullable', 'string', 'max:64'],
+                'cart_item_ids' => ['required', 'array', 'list', 'min:1'],
+                'cart_item_ids.*' => ['required', 'integer', 'distinct'],
+            ]),
         ]);
 
-        $userId = (int) $request->user('sanctum')->getAuthIdentifier();
-
-        // Create order.
-        $order = $this->orderService->createFromCheckout(
-            data: $validated,
-            userId: $userId,
-        );
+        $order = $isGuest
+            ? $this->orderService->createFromGuestCheckout($validated)
+            : $this->orderService->createFromCheckout($validated, $userId);
 
         $order->load([
             'items',
@@ -82,7 +126,7 @@ class OrderController extends Controller
 
         $payment = $order->latestPayment;
 
-        if (!$payment) {
+        if (! $payment) {
             throw new RuntimeException(
                 'The order payment record could not be found.'
             );
@@ -142,11 +186,11 @@ class OrderController extends Controller
                     'items_count' => $order->items_count,
 
                     'total_quantity' => (float) $order->items->sum(
-                        fn($item) => (float) $item->quantity
+                        fn ($item) => (float) $item->quantity
                     ),
 
                     'items' => $order->items
-                        ->map(fn($item) => $this->formatOrderItem($item))
+                        ->map(fn ($item) => $this->formatOrderItem($item))
                         ->values()
                         ->all(),
 
@@ -274,8 +318,14 @@ class OrderController extends Controller
                 'currency' => $order->currency,
             ],
 
+            'coupon' => $order->coupon_id === null ? null : [
+                'id' => $order->coupon_id,
+                'code' => $order->coupon_code,
+                'discount_amount' => (float) $order->discount_amount,
+            ],
+
             'items' => $order->items
-                ->map(fn($item) => $this->formatOrderItem($item, true))
+                ->map(fn ($item) => $this->formatOrderItem($item, true))
                 ->values()
                 ->all(),
 
@@ -287,7 +337,7 @@ class OrderController extends Controller
             'customer_note' => $order->customer_note,
 
             'status_history' => $order->statusHistories
-                ->map(fn($history) => [
+                ->map(fn ($history) => [
                     'old_status' => $history->old_status,
                     'new_status' => $history->new_status,
                     'source' => $history->source,
@@ -312,7 +362,7 @@ class OrderController extends Controller
     {
         $payment = $order->latestPayment;
 
-        if (!$payment) {
+        if (! $payment) {
             return null;
         }
 
@@ -372,7 +422,7 @@ class OrderController extends Controller
      */
     private function formatPayment(?Payment $payment): ?array
     {
-        if (!$payment) {
+        if (! $payment) {
             return null;
         }
 
@@ -383,6 +433,7 @@ class OrderController extends Controller
             'amount' => (float) $payment->amount,
             'currency' => $payment->currency,
             'transaction_id' => $payment->transaction_id,
+            'payment_provider' => $payment->payment_method === PaymentMethod::Manual ? $payment->gateway : null,
         ];
     }
 }

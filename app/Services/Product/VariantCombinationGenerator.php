@@ -36,19 +36,17 @@ class VariantCombinationGenerator
 
         if ($values->count() !== count(array_unique($attributeValueIds))) {
             throw ValidationException::withMessages([
-                'attribute_value_ids' =>
-                'One or more selected attribute values are invalid or inactive.',
+                'attribute_value_ids' => 'One or more selected attribute values are invalid or inactive.',
             ]);
         }
 
         $groups = $values
             ->groupBy('attribute_id')
-            ->map(fn($items) => $items->values());
+            ->map(fn ($items) => $items->values());
 
         if ($groups->count() < 2) {
             throw ValidationException::withMessages([
-                'attribute_value_ids' =>
-                'Select values from at least two different attributes.',
+                'attribute_value_ids' => 'Select values from at least two different attributes.',
             ]);
         }
 
@@ -73,12 +71,13 @@ class VariantCombinationGenerator
             $unitId,
         ): array {
             $existing = $product->variants()
+                ->withTrashed()
                 ->with('attributeValues:id')
                 ->lockForUpdate()
                 ->get();
 
             $existingKeys = $existing
-                ->map(fn(Variant $variant) => $this->combinationKey(
+                ->map(fn (Variant $variant) => $this->combinationKey(
                     $variant->attributeValues->pluck('id')->all()
                 ))
                 ->flip()
@@ -91,13 +90,14 @@ class VariantCombinationGenerator
             foreach ($combinations as $combination) {
                 $ids = collect($combination)
                     ->pluck('id')
-                    ->map(fn($id) => (int) $id)
+                    ->map(fn ($id) => (int) $id)
                     ->all();
 
                 $key = $this->combinationKey($ids);
 
                 if (isset($existingKeys[$key])) {
                     $skipped++;
+
                     continue;
                 }
 
@@ -113,7 +113,7 @@ class VariantCombinationGenerator
                         $variantIndex++,
                     );
 
-                    if ($sku && ! Variant::where('sku', $sku)->exists()) {
+                    if ($sku && ! Variant::withTrashed()->where('sku', $sku)->exists()) {
                         break;
                     }
 
@@ -122,21 +122,19 @@ class VariantCombinationGenerator
 
                 if (! $sku) {
                     throw ValidationException::withMessages([
-                        'attribute_value_ids' =>
-                        'A unique SKU could not be generated. Please try again.',
+                        'attribute_value_ids' => 'A unique SKU could not be generated. Please try again.',
                     ]);
                 }
 
                 $colorValue = collect($combination)->first(
-                    fn(AttributeValue $value) =>
-                    strtolower($value->attribute?->name ?? '') === 'color'
+                    fn (AttributeValue $value) => strtolower($value->attribute?->name ?? '') === 'color'
                 );
 
                 $galleryId = $colorValue
                     ? ProductColorGallery::query()
-                    ->where('product_id', $product->id)
-                    ->where('attribute_value_id', $colorValue->id)
-                    ->value('id')
+                        ->where('product_id', $product->id)
+                        ->where('attribute_value_id', $colorValue->id)
+                        ->value('id')
                     : null;
 
                 $variant = $product->variants()->create([

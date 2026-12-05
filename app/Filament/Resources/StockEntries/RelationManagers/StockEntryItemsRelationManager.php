@@ -25,12 +25,12 @@ class StockEntryItemsRelationManager extends RelationManager
             )
             ->modifyQueryUsing(
                 fn ($query) => $query->with([
-                    'variant.product',
+                    'variant.historicalProduct',
                     'variant.unit',
                 ])
             )
             ->columns([
-                TextColumn::make('variant.product.name')
+                TextColumn::make('variant.historicalProduct.name')
                     ->label('Product')
                     ->searchable()
                     ->sortable()
@@ -47,8 +47,7 @@ class StockEntryItemsRelationManager extends RelationManager
                     ->label('Quantity')
                     ->numeric(decimalPlaces: 3)
                     ->suffix(
-                        fn ($record): ?string =>
-                            $record->variant?->unit?->symbol
+                        fn ($record): ?string => $record->variant?->unit?->symbol
                     )
                     ->sortable()
                     ->alignRight(),
@@ -80,14 +79,12 @@ class StockEntryItemsRelationManager extends RelationManager
                         StockEntryItemForm::schema()
                     )
                     ->visible(
-                        fn (): bool =>
-                            $this->getOwnerRecord()->status === 'draft'
+                        fn (): bool => $this->getOwnerRecord()->status === 'draft'
                     ),
 
                 DeleteAction::make()
                     ->visible(
-                        fn (): bool =>
-                            $this->getOwnerRecord()->status === 'draft'
+                        fn (): bool => $this->getOwnerRecord()->status === 'draft'
                     ),
             ])
             ->headerActions([
@@ -109,8 +106,7 @@ class StockEntryItemsRelationManager extends RelationManager
                         }
                     )
                     ->visible(
-                        fn (): bool =>
-                            $this->getOwnerRecord()->status === 'draft'
+                        fn (): bool => $this->getOwnerRecord()->status === 'draft'
                     ),
             ])
             ->defaultSort('created_at', 'asc')

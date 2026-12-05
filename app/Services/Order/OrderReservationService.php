@@ -92,6 +92,77 @@ class OrderReservationService
     }
 
     /**
+     * Fulfill reservations for a paid order. The caller holds the order lock
+     * and runs this inside the payment transaction.
+     */
+    public function fulfillForOrder(Order $order): ?string
+    {
+        $reservations = InventoryReservation::query()
+            ->where('order_id', $order->id)
+            ->orderBy('variant_id')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        if ($reservations->isEmpty()) {
+            return 'No inventory reservations were found for this order.';
+        }
+
+        $requiredQuantities = [];
+
+        foreach ($reservations as $reservation) {
+            if ($reservation->status !== InventoryReservationStatus::RESERVED) {
+                return "Reservation {$reservation->id} is no longer active.";
+            }
+
+            if ($reservation->expires_at?->isPast()) {
+                return "Reservation {$reservation->id} has expired.";
+            }
+
+            $variantId = (int) $reservation->variant_id;
+            $requiredQuantities[$variantId] = ($requiredQuantities[$variantId] ?? 0)
+                + $this->toMilliUnits($reservation->quantity);
+        }
+
+        $inventories = Inventory::query()
+            ->whereIn('variant_id', array_keys($requiredQuantities))
+            ->orderBy('variant_id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('variant_id');
+
+        foreach ($requiredQuantities as $variantId => $quantity) {
+            $inventory = $inventories->get($variantId);
+
+            if (! $inventory) {
+                return "Inventory is missing for variant {$variantId}.";
+            }
+
+            if ($this->toMilliUnits($inventory->reserved) < $quantity) {
+                return "Reserved stock is insufficient for variant {$variantId}.";
+            }
+
+            if ($this->toMilliUnits($inventory->on_hand) < $quantity) {
+                return "On-hand stock is insufficient for variant {$variantId}.";
+            }
+        }
+
+        foreach ($requiredQuantities as $variantId => $quantity) {
+            $inventory = $inventories->get($variantId);
+            $inventory->on_hand = $this->fromMilliUnits($this->toMilliUnits($inventory->on_hand) - $quantity);
+            $inventory->reserved = $this->fromMilliUnits($this->toMilliUnits($inventory->reserved) - $quantity);
+            $inventory->save();
+        }
+
+        foreach ($reservations as $reservation) {
+            $reservation->status = InventoryReservationStatus::FULFILLED;
+            $reservation->save();
+        }
+
+        return null;
+    }
+
+    /**
      * Convert a decimal quantity to integer milliunits.
      *
      * Example: 12.345 becomes 12345.
@@ -118,7 +189,7 @@ class OrderReservationService
     private function fromMilliUnits(int $quantity): string
     {
         return intdiv($quantity, 1000)
-            . '.'
-            . str_pad((string) ($quantity % 1000), 3, '0', STR_PAD_LEFT);
+            .'.'
+            .str_pad((string) ($quantity % 1000), 3, '0', STR_PAD_LEFT);
     }
 }

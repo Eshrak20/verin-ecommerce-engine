@@ -2,13 +2,16 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Product extends Model
 {
+    use SoftDeletes;
 
     protected $fillable = [
         'name',
@@ -25,6 +28,7 @@ class Product extends Model
         'created_by',
         'updated_by',
     ];
+
     protected function casts(): array
     {
         return [
@@ -32,8 +36,11 @@ class Product extends Model
             'is_active' => 'boolean',
         ];
     }
+
     protected static function booted(): void
     {
+        static::forceDeleting(fn (Product $product): bool => ! $product->hasTransactionHistory());
+
         static::creating(function (Product $product): void {
             if (auth()->check() && blank($product->created_by)) {
                 $product->created_by = auth()->id();
@@ -61,9 +68,24 @@ class Product extends Model
     {
         return $this->belongsTo(Brand::class);
     }
+
     public function variants(): HasMany
     {
         return $this->hasMany(Variant::class);
+    }
+
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function hasTransactionHistory(): bool
+    {
+        return $this->orderItems()->exists()
+            || $this->variants()
+                ->withTrashed()
+                ->where(fn (Builder $query): Builder => $query->withTransactionHistory())
+                ->exists();
     }
 
     public function creator(): BelongsTo
@@ -96,6 +118,7 @@ class Product extends Model
     {
         return $this->hasMany(ProductColorGallery::class);
     }
+
     public function deliveryCharge(): BelongsTo
     {
         return $this->belongsTo(DeliveryCharge::class);

@@ -79,13 +79,13 @@ class StockEntryItemsTable
             ->label('Variant')
             ->options(
                 Variant::query()
+                    ->whereHas('product')
                     ->with(['product', 'unit'])
                     ->get()
                     ->mapWithKeys(
                         fn (Variant $variant) => [
-                            $variant->id =>
-                                "{$variant->product->name} — {$variant->sku}"
-                                . ($variant->unit
+                            $variant->id => "{$variant->product->name} — {$variant->sku}"
+                                .($variant->unit
                                     ? " ({$variant->unit->symbol})"
                                     : ''),
                         ]

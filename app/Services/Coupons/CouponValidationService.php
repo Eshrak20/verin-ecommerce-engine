@@ -4,9 +4,7 @@ namespace App\Services\Coupons;
 
 use App\Models\Coupon;
 use App\Models\CouponUsage;
-use App\Models\ProductVariant;
 use App\Models\Variant;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -49,11 +47,12 @@ class CouponValidationService
         $quantities = collect($items)->keyBy('variant_id');
         $variantIds = $quantities->keys()->map(fn ($id) => (int) $id)->all();
 
-        /** @var Collection<int, ProductVariant> $variants */
+        /** @var Collection<int, Variant> $variants */
         $variants = Variant::query()
             ->with('product')
             ->whereIn('id', $variantIds)
             ->where('status', true)
+            ->whereHas('product', fn ($query) => $query->where('is_active', true))
             ->get()
             ->keyBy('id');
 
@@ -75,7 +74,7 @@ class CouponValidationService
 
         foreach ($quantities as $variantId => $item) {
             $variant = $variants->get((int) $variantId);
-            $quantity = (int) $item['quantity'];
+            $quantity = (float) $item['quantity'];
 
             $price = $variant->sale_price !== null && (float) $variant->sale_price > 0
                 ? (float) $variant->sale_price
@@ -176,6 +175,7 @@ class CouponValidationService
                 $line['coupon_discount'] = $allocations[$line['variant_id']] ?? 0.0;
                 $line['line_total_after_coupon'] = round($line['line_subtotal'] - $line['coupon_discount'], 2);
                 unset($line['eligible']);
+
                 return $line;
             }, $lines),
             'below_cost_lines' => $belowCostLines,

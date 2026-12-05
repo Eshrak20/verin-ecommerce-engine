@@ -34,6 +34,8 @@ class Order extends Model
         'cancelled_at',
         'delivered_at',
         'delivery_area',
+        'coupon_id',
+        'coupon_code',
     ];
 
     protected function casts(): array
@@ -100,5 +102,15 @@ class Order extends Model
     public function latestShipment(): HasOne
     {
         return $this->hasOne(CourierShipment::class)->latestOfMany();
+    }
+
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
+    }
+
+    public function couponUsages(): HasMany
+    {
+        return $this->hasMany(CouponUsage::class);
     }
 }

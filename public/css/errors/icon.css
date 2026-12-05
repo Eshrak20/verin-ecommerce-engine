@@ -11,12 +11,12 @@
     height: 54px;
     align-items: center;
     justify-content: center;
-    border: 1px solid rgba(125, 255, 179, 0.18);
+    border: 1px solid rgba(252, 211, 77, 0.18);
     border-radius: 16px;
-    background: rgba(61, 252, 143, 0.07);
-    color: var(--green);
+    background: rgba(245, 158, 11, 0.07);
+    color: var(--amber);
     font-size: 20px;
     box-shadow:
         inset 0 1px 0 var(--glass-highlight),
-        0 0 30px rgba(61, 252, 143, 0.05);
+        0 0 30px rgba(245, 158, 11, 0.05);
 }

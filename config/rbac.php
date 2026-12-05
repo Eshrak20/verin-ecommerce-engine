@@ -71,6 +71,8 @@ return [
         'users.delete',
         'users.assign_roles',
         'stock_adjustments.approve',
+        'integration_settings.edit',
+        'payments.verify_manual',
     ],
 
     'route_permissions' => [

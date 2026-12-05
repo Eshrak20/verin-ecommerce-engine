@@ -12,13 +12,15 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Set;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Validation\Rule;
 
 class StockAdjustmentForm
 {
     public static function configure(Schema $schema): Schema
     {
+        $isEditing = $schema->getOperation() === 'edit';
+
         return $schema
             ->components([
                 Section::make('Stock Adjustment')
@@ -38,17 +40,9 @@ class StockAdjustmentForm
                             ->preload()
                             ->required()
                             ->live()
-                            ->afterStateUpdated(function (Set $set) {
-                                /*
-                                 * Clear existing adjustment items when
-                                 * the stock entry changes.
-                                 *
-                                 * This prevents variants belonging to
-                                 * the previous stock entry from remaining
-                                 * selected.
-                                 */
-                                $set('items', []);
-                            })
+                            ->disabled($isEditing)
+                            ->rule(Rule::exists('stock_entries', 'id')->where('status', 'posted'))
+                            ->afterStateUpdated(fn (Set $set) => $set('items', []))
                             ->helperText(
                                 'Only variants from this posted stock entry can be adjusted.'
                             ),
@@ -78,7 +72,7 @@ class StockAdjustmentForm
                             ->options(
                                 collect(StockAdjustmentReason::cases())
                                     ->mapWithKeys(
-                                        fn(
+                                        fn (
                                             StockAdjustmentReason $reason
                                         ) => [
                                             $reason->value => $reason->label(),
@@ -99,45 +93,36 @@ class StockAdjustmentForm
                     ->columns(2)
                     ->columnSpanFull(),
 
-                Section::make('Adjustment Items')
-                    ->description(
-                        'Compare system stock with the physically counted quantity.'
-                    )
-                    ->schema([
-                        Repeater::make('items')
-                            ->relationship()
-
-                            ->mutateRelationshipDataBeforeCreateUsing(
-                                function (array $data): array {
-                                    $data['difference'] =
-                                        (float) ($data['actual_quantity'] ?? 0)
-                                        - (float) ($data['system_quantity'] ?? 0);
-
-                                    return $data;
-                                }
-                            )
-
-                            ->mutateRelationshipDataBeforeSaveUsing(
-                                function (array $data): array {
-                                    $data['difference'] =
-                                        (float) ($data['actual_quantity'] ?? 0)
-                                        - (float) ($data['system_quantity'] ?? 0);
-
-                                    return $data;
-                                }
-                            )
-
-                            ->schema(
-                                StockAdjustmentItemForm::schema()
-                            )
-
-                            ->columns(3)
-                            ->minItems(1)
-                            ->required()
-                            ->addActionLabel('Add Variant')
-                            ->columnSpanFull(),
-                    ])
-                    ->columnSpanFull(),
+                ...($isEditing ? [] : [self::itemsSection()]),
             ]);
+    }
+
+    private static function itemsSection(): Section
+    {
+        return Section::make('Adjustment Items')
+            ->schema([
+                Repeater::make('items')
+                    ->relationship()
+                    ->table([
+                        Repeater\TableColumn::make('Variant')->width('28%')->markAsRequired(),
+                        Repeater\TableColumn::make('System Qty'),
+                        Repeater\TableColumn::make('Type')->markAsRequired(),
+                        Repeater\TableColumn::make('Adjustment Qty')->markAsRequired(),
+                        Repeater\TableColumn::make('New Qty'),
+                        Repeater\TableColumn::make('Difference'),
+                        Repeater\TableColumn::make('Reason')->width('18%'),
+                    ])
+                    ->compact()
+                    ->reorderable(false)
+                    ->schema(StockAdjustmentItemForm::schema())
+                    ->mutateRelationshipDataBeforeCreateUsing(
+                        fn (array $data): array => StockAdjustmentItemForm::itemData($data)
+                    )
+                    ->minItems(1)
+                    ->required()
+                    ->addActionLabel('Add Variant')
+                    ->columnSpanFull(),
+            ])
+            ->columnSpanFull();
     }
 }

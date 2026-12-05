@@ -16,7 +16,13 @@ class CourierGatewayResolver
             );
         }
 
-        $driverClass = config("integrations.couriers.{$provider->code}");
+        $providerCode = strtolower(trim($provider->code));
+        $providerCode = match ($providerCode) {
+            'st' => 'steadfast',
+            default => $providerCode,
+        };
+
+        $driverClass = config("integrations.couriers.{$providerCode}");
 
         if (! is_string($driverClass) || ! class_exists($driverClass)) {
             throw new RuntimeException(
