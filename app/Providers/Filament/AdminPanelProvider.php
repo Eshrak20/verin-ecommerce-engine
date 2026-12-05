@@ -41,7 +41,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login(Login::class)
-            ->brandName('Ecommerce Engine')
+            ->brandName('VELTRIX')
             ->renderHook(
                 PanelsRenderHook::TOPBAR_START,
                 fn (): View => view(

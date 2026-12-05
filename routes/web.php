@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\OrderReportController;
 use App\Http\Controllers\GoogleAuthController;
+use App\Http\Controllers\HomeController;
 use App\Models\StockAdjustment;
 use App\Models\StockEntry;
 use App\Services\StockAdjustmentInvoiceService;
@@ -9,8 +10,8 @@ use App\Services\StockEntryInvoiceService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/admin');
-Route::view('/home', 'welcome')->name('home');
+Route::get('/', HomeController::class)->name('home');
+Route::get('/home', HomeController::class);
 
 Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])
     ->name('auth.google.redirect');

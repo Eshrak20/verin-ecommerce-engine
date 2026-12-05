@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#100b06">
 
-    <title>{{ $title ?? 'Something went wrong' }} | Ecommerce Engine</title>
+    <title>{{ $title ?? 'Something went wrong' }} | VELTRIX</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,7 +39,7 @@
             <main class="error-main-panel">
                 <span class="error-eyebrow">
                     <span class="error-eyebrow-dot" aria-hidden="true"></span>
-                    Ecommerce Engine
+                    VELTRIX
                 </span>
 
                 {{-- Lottie animation --}}

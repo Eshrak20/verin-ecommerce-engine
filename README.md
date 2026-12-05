@@ -1,10 +1,10 @@
-# Ecommerce Engine
+# VELTRIX
 
-Ecommerce Engine is a Laravel backend with a storefront REST API and a Filament admin panel. It covers products and variants, inventory, customer accounts, carts, coupons, checkout, payments, and orders.
+VELTRIX is a Laravel backend with a storefront REST API and a Filament admin panel. It covers products and variants, inventory, customer accounts, carts, coupons, checkout, payments, and orders.
 
 **Standout feature — order automation.** Staff can work manually or enable fraud checks and courier booking. A configurable fraud threshold can send risky orders to staff for review.
 
-| Area | Basic ecommerce setup | Ecommerce Engine |
+| Area | Basic ecommerce setup | VELTRIX |
 | --- | --- | --- |
 | Fulfillment | Staff review orders and arrange shipping manually. | Configurable fraud screening, manual review, and courier booking. |
 | Checkout inventory | Checkout uses the current stock count. | Selected cart items reserve stock. Expired online payment reservations release it. |

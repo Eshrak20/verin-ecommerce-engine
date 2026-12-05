@@ -13,9 +13,9 @@ class SettingControllerTest extends TestCase
     public function test_settings_api_returns_saved_settings_with_image_urls(): void
     {
         Setting::query()->create([
-            'company_name' => 'Ecommerce Engine',
+            'company_name' => 'VELTRIX',
             'short_description' => 'Commerce platform settings.',
-            'copyright_text' => 'Copyright 2026 Ecommerce Engine.',
+            'copyright_text' => 'Copyright 2026 VELTRIX.',
             'addresses' => [
                 [
                     'address' => 'Dhaka, Bangladesh',
@@ -55,7 +55,7 @@ class SettingControllerTest extends TestCase
         $response
             ->assertOk()
             ->assertJsonPath('success', true)
-            ->assertJsonPath('data.company_name', 'Ecommerce Engine')
+            ->assertJsonPath('data.company_name', 'VELTRIX')
             ->assertJsonPath('data.addresses.0.address', 'Dhaka, Bangladesh')
             ->assertJsonPath('data.phones.0.phone', '+8801700000000')
             ->assertJsonPath('data.emails.0.email', 'support@example.com')
