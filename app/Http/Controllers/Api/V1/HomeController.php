@@ -6,22 +6,30 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Services\BannerService;
 use App\Services\CategoryService;
+use App\Services\Product\BestSaleService;
 use App\Services\Product\ProductService;
-
+use App\Services\Product\RecentlyViewedService;
+use App\Services\Product\RecommendationService;
 use Illuminate\Http\JsonResponse;
-use OpenApi\Attributes as OA;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class HomeController extends Controller
 {
     public function __construct(
-        private readonly BannerService   $bannerService,
+        private readonly BannerService $bannerService,
         private readonly CategoryService $categoryService,
         private readonly ProductService $productService,
+        private readonly BestSaleService $bestSaleService,
+        private readonly RecommendationService $recommendationService,
+        private readonly RecentlyViewedService $recentlyViewedService,
     ) {}
 
-
-    public function index()
+    public function index(Request $request)
     {
+        $user = Auth::guard('sanctum')->user() ?? $request->user() ?? auth()->user();
+        $visitorId = $request->header('X-Visitor-ID');
+
         $data = [
             'banners' => $this->bannerService->getActiveBanners(),
 
@@ -31,11 +39,13 @@ class HomeController extends Controller
 
             'featured_products' => $this->productService->getFeaturedProducts(),
 
-
             'new_arrivals' => $this->productService->getNewArrivals(),
 
+            'recently_viewed' => $this->recentlyViewedService->getProducts($user, $visitorId),
 
-            'best_sale' => $this->productService->getBestSale(),
+            'recommendations' => $this->recommendationService->getProducts($user, $visitorId),
+
+            'best_sale' => $this->bestSaleService->getProducts(),
         ];
 
         return $this->response(

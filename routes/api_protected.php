@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\V1\CouponController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\ProductReviewController;
+use App\Http\Controllers\Api\V1\PushSubscriptionController;
 use App\Http\Controllers\Api\V1\WishlistController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +33,18 @@ Route::prefix('cart')
 Route::post('/coupons/validate', [CouponController::class, 'validateCoupon'])
     ->middleware('throttle:coupon-validation')
     ->name('coupons.validate');
+
+Route::prefix('notifications')->controller(NotificationController::class)->group(function () {
+    Route::get('/', 'index')->name('notifications.index');
+    Route::get('/unread-count', 'unreadCount')->name('notifications.unread-count');
+    Route::post('/{notification}/read', 'read')->name('notifications.read');
+    Route::post('/read-all', 'readAll')->name('notifications.read-all');
+});
+
+Route::prefix('push-subscriptions')->controller(PushSubscriptionController::class)->group(function () {
+    Route::post('/', 'store')->name('push-subscriptions.store');
+    Route::delete('/{subscription}', 'destroy')->name('push-subscriptions.destroy');
+});
 
 // Protected Product Review Store (Throttled)
 Route::controller(ProductReviewController::class)->group(function () {

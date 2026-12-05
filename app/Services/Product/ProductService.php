@@ -5,11 +5,11 @@ namespace App\Services\Product;
 use App\Helpers\ProductFormatter;
 use App\Models\FlashSale;
 use App\Models\Product;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
 use App\Models\User;
 use App\Services\StockService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 class ProductService
 {
@@ -22,7 +22,7 @@ class ProductService
     public function getFeaturedProducts(): Collection
     {
         return $this->getProducts(
-            fn(Builder $query) => $query
+            fn (Builder $query) => $query
                 ->where('is_featured', true)
                 ->orderByDesc('id'),
         );
@@ -31,23 +31,50 @@ class ProductService
     public function getNewArrivals(): Collection
     {
         return $this->getProducts(
-            fn(Builder $query) => $query->latest(),
+            fn (Builder $query) => $query->latest(),
+        );
+    }
+
+    /**
+     * Get active products in the supplied order.
+     *
+     * @param  array<int, int>  $productIds
+     */
+    public function getProductsByIds(array $productIds, int $limit = 8): Collection
+    {
+        $productIds = array_values(array_unique(array_map('intval', $productIds)));
+
+        if ($productIds === []) {
+            return collect();
+        }
+
+        $products = $this->getProducts(
+            fn (Builder $query) => $query->whereIn('products.id', $productIds),
+            limit: count($productIds),
+        )->keyBy('id');
+
+        return collect($productIds)
+            ->map(fn (int $productId) => $products->get($productId))
+            ->filter()
+            ->take($limit)
+            ->values();
+    }
+
+    public function getRandomProducts(int $limit = 8): Collection
+    {
+        return $this->getProducts(
+            fn (Builder $query) => $query->inRandomOrder(),
+            limit: $limit,
         );
     }
 
     /**
      * Get the current flash sale information and its products.
      */
-
-
     public function getBestSale(): Collection
     {
-        // TODO: Replace with actual sales statistics.
-        return $this->getProducts(
-            fn(Builder $query) => $query->orderByDesc('id'),
-        );
+        return app(BestSaleService::class)->getProducts();
     }
-
 
     public function getFlashSale(): array
     {
@@ -78,7 +105,7 @@ class ProductService
 
         // Keep the original product retrieval logic.
         $products = $this->getProducts(
-            fn(Builder $query) => $query
+            fn (Builder $query) => $query
                 ->whereHas('variants', function (Builder $variantQuery) use ($now) {
                     $variantQuery
                         ->where('status', true)
@@ -101,15 +128,6 @@ class ProductService
             'products' => $products,
         ];
     }
-
-
-
-
-
-
-
-
-
 
     /**
      * Get paginated wishlist products with available stock.
@@ -194,8 +212,6 @@ class ProductService
 
         return $products;
     }
-
-
 
     private function getProducts(
         ?callable $queryModifier = null,

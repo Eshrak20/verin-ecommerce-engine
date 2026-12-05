@@ -4,6 +4,7 @@ namespace App\Filament\Resources\IntegrationSettings\Schemas;
 
 use App\Models\IntegrationSetting;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
@@ -21,6 +22,7 @@ class IntegrationSettingForm
                             'sslcommerz' => 'SSLCOMMERZ',
                             'manual_payment' => 'Manual Mobile Payment',
                             'fraud' => 'Fraud Protection',
+                            'notifications' => 'Firebase & Telegram Notifications',
                         ])
                         ->required()
                         ->live()
@@ -55,6 +57,61 @@ class IntegrationSettingForm
                         ->label('Sandbox Mode')
                         ->default(true)
                         ->visible(fn ($get): bool => $get('key') === 'sslcommerz'),
+
+                    TextInput::make('credentials.firebase_api_key')
+                        ->label('Firebase Web API Key')
+                        ->helperText('Public Firebase web configuration value used by the PWA.')
+                        ->visible(fn ($get): bool => $get('key') === 'notifications')
+                        ->dehydrated(fn ($state): bool => filled($state)),
+
+                    TextInput::make('credentials.firebase_project_id')
+                        ->label('Firebase Project ID')
+                        ->visible(fn ($get): bool => $get('key') === 'notifications')
+                        ->dehydrated(fn ($state): bool => filled($state)),
+
+                    TextInput::make('credentials.firebase_messaging_sender_id')
+                        ->label('Firebase Messaging Sender ID')
+                        ->visible(fn ($get): bool => $get('key') === 'notifications')
+                        ->dehydrated(fn ($state): bool => filled($state)),
+
+                    TextInput::make('credentials.firebase_app_id')
+                        ->label('Firebase App ID')
+                        ->visible(fn ($get): bool => $get('key') === 'notifications')
+                        ->dehydrated(fn ($state): bool => filled($state)),
+
+                    TextInput::make('credentials.firebase_vapid_public_key')
+                        ->label('Firebase Web Push VAPID Public Key')
+                        ->visible(fn ($get): bool => $get('key') === 'notifications')
+                        ->dehydrated(fn ($state): bool => filled($state)),
+
+                    TextInput::make('credentials.firebase_server_key')
+                        ->label('Firebase FCM Server Key')
+                        ->password()
+                        ->revealable()
+                        ->helperText('Required for server-to-device delivery. Firebase API key alone cannot send pushes.')
+                        ->visible(fn ($get): bool => $get('key') === 'notifications')
+                        ->dehydrated(fn ($state): bool => filled($state)),
+
+                    TextInput::make('credentials.telegram_bot_token')
+                        ->label('Telegram Bot Token')
+                        ->password()
+                        ->revealable()
+                        ->visible(fn ($get): bool => $get('key') === 'notifications')
+                        ->dehydrated(fn ($state): bool => filled($state)),
+
+                    Textarea::make('settings.telegram_chat_ids')
+                        ->label('Telegram Admin Chat IDs')
+                        ->helperText('Separate multiple chat IDs with commas or spaces.')
+                        ->visible(fn ($get): bool => $get('key') === 'notifications')
+                        ->columnSpanFull(),
+
+                    TextInput::make('settings.firebase_auth_domain')
+                        ->label('Firebase Auth Domain')
+                        ->visible(fn ($get): bool => $get('key') === 'notifications'),
+
+                    TextInput::make('settings.firebase_storage_bucket')
+                        ->label('Firebase Storage Bucket')
+                        ->visible(fn ($get): bool => $get('key') === 'notifications'),
                 ])
                 ->columns(2),
         ]);

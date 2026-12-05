@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Inventory;
 use App\Models\StockEntry;
 use App\Models\StockMovement;
+use App\Services\Notification\PushNotificationService;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -65,5 +66,7 @@ class StockEntryPostingService
                 'updated_by' => auth()->id(),
             ]);
         });
+
+        app(PushNotificationService::class)->stockPosted($stockEntry->fresh());
     }
 }

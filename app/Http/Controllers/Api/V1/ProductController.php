@@ -6,14 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\ProductIndexRequest;
 use App\Http\Requests\Api\ProductSearchRequest;
 use App\Http\Resources\Api\ProductCardResource;
-use App\Http\Resources\Api\ProductDetailResource;
 use App\Http\Resources\Api\ProductSearchResource;
-use App\Models\Product;
 use App\Services\Product\ProductDetailsService;
 use App\Services\Product\ProductListingService;
 use App\Services\Product\ProductSearchService;
+use App\Services\Product\RecentlyViewedService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class ProductController extends Controller
 {
@@ -21,8 +21,8 @@ class ProductController extends Controller
         protected ProductListingService $listingService,
         private readonly ProductDetailsService $productDetailsService,
         private readonly ProductSearchService $productSearchService,
-    ) {
-    }
+        private readonly RecentlyViewedService $recentlyViewedService,
+    ) {}
 
     public function index(ProductIndexRequest $request): JsonResponse
     {
@@ -52,7 +52,7 @@ class ProductController extends Controller
         ]);
     }
 
-    public function show(string $slug): JsonResponse
+    public function show(Request $request, string $slug): JsonResponse
     {
         $product = $this->productDetailsService->getBySlug($slug);
 
@@ -64,6 +64,12 @@ class ProductController extends Controller
                 null,
             );
         }
+
+        $this->recentlyViewedService->recordProductId(
+            (int) $product['id'],
+            Auth::guard('sanctum')->user() ?? $request->user() ?? auth()->user(),
+            $request->header('X-Visitor-ID'),
+        );
 
         return $this->response(
             true,

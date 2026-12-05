@@ -1,0 +1,12 @@
+{
+  "name": "iLabs360 Store",
+  "short_name": "iLabs360",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#111827",
+  "description": "iLabs360 mobile shopping experience",
+  "icons": [
+    { "src": "/favicon.ico", "sizes": "any", "type": "image/x-icon" }
+  ]
+}

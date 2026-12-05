@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\VerificationPurpose;
 use App\Models\PendingUser;
 use App\Models\User;
+use App\Services\Product\RecentlyViewedService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,7 @@ class AuthService
     public function __construct(
         private readonly OtpService $otpService,
         private readonly CloudinaryService $cloudinary,
+        private readonly RecentlyViewedService $recentlyViewedService,
     ) {}
 
     /**
@@ -48,7 +50,7 @@ class AuthService
     /**
      * @return array<string, mixed>
      */
-    public function login(string $email, string $password): array
+    public function login(string $email, string $password, ?string $visitorId = null): array
     {
         $user = User::query()->where('is_guest', false)->where('email', $email)->first();
 
@@ -75,6 +77,8 @@ class AuthService
                 'email' => ['The provided credentials are incorrect.'],
             ]);
         }
+
+        $this->recentlyViewedService->mergeVisitorHistory($user, $visitorId);
 
         return [
             'success' => true,

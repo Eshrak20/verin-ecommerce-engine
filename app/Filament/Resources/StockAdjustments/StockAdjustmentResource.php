@@ -6,6 +6,7 @@ use App\Filament\Resources\Concerns\RequiresResourcePermission;
 use App\Filament\Resources\StockAdjustments\Pages\CreateStockAdjustment;
 use App\Filament\Resources\StockAdjustments\Pages\EditStockAdjustment;
 use App\Filament\Resources\StockAdjustments\Pages\ListStockAdjustments;
+use App\Filament\Resources\StockAdjustments\Pages\ViewStockAdjustment;
 use App\Filament\Resources\StockAdjustments\RelationManagers\ItemsRelationManager;
 use App\Filament\Resources\StockAdjustments\Schemas\StockAdjustmentForm;
 use App\Filament\Resources\StockAdjustments\Tables\StockAdjustmentsTable;
@@ -52,6 +53,7 @@ class StockAdjustmentResource extends Resource
         return [
             'index' => ListStockAdjustments::route('/'),
             'create' => CreateStockAdjustment::route('/create'),
+            'view' => ViewStockAdjustment::route('/{record}'),
             'edit' => EditStockAdjustment::route('/{record}/edit'),
         ];
     }

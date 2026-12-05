@@ -167,4 +167,14 @@ class IntegrationSettingsService
             ? (bool) ($record->settings['sandbox'] ?? config('services.sslcommerz.sandbox', true))
             : (bool) config('services.sslcommerz.sandbox', true);
     }
+
+    public function notificationCredentials(): array
+    {
+        return $this->credentials('notifications');
+    }
+
+    public function notificationSettings(): array
+    {
+        return $this->settings('notifications');
+    }
 }

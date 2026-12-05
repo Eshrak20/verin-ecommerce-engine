@@ -5,6 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#100b06">
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
 
     <title>Ecommerce Engine</title>
 
@@ -161,5 +162,11 @@
 
     <script src="{{ asset('js/home.js') }}"></script>
 </body>
+
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
+    }
+</script>
 
 </html>

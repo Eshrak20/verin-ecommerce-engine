@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Coupons\CouponRedemptionService;
 use App\Services\Coupons\CouponValidationService;
 use App\Services\Integration\IntegrationSettingsService;
+use App\Services\Notification\PushNotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -250,6 +251,7 @@ class OrderService
             DB::afterCommit(function () use ($order): void {
                 app(OrderNotificationService::class)->sendOrderRequestNotifications($order);
                 app(OrderAutomationService::class)->scheduleFraudCheck($order);
+                app(PushNotificationService::class)->orderPlaced($order);
             });
 
             return $order;

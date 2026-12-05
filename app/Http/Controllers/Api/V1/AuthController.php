@@ -37,6 +37,7 @@ class AuthController extends Controller
         $result = $this->authService->login(
             $request->string('email')->toString(),
             $request->string('password')->toString(),
+            $request->header('X-Visitor-ID'),
         );
 
         return $this->response($result['success'], $result['message'], $result['code'], $result['data']);

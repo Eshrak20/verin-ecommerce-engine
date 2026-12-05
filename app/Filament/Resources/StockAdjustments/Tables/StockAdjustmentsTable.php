@@ -3,12 +3,14 @@
 namespace App\Filament\Resources\StockAdjustments\Tables;
 
 use App\Enums\StockAdjustmentReason;
+use App\Filament\Resources\StockAdjustments\StockAdjustmentResource;
 use App\Models\StockAdjustment;
 use App\Models\User;
 use App\Services\StockAdjustmentApprovalService;
 use App\Support\Rbac\AuthorizesPermissions;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
@@ -69,7 +71,7 @@ class StockAdjustmentsTable
 
                 TextColumn::make('status')
                     ->badge()
-                    ->color(fn(string $state): string => match ($state) {
+                    ->color(fn (string $state): string => match ($state) {
                         'pending' => 'warning',
                         'approved' => 'success',
                         // 'rejected' => 'danger',
@@ -82,8 +84,7 @@ class StockAdjustmentsTable
                     ->searchable()
                     ->placeholder('Unknown user')
                     ->description(
-                        fn(StockAdjustment $record): string =>
-                        $record->creator?->roles
+                        fn (StockAdjustment $record): string => $record->creator?->roles
                             ?->pluck('name')
                             ->implode(', ') ?: 'No role assigned'
                     ),
@@ -91,7 +92,7 @@ class StockAdjustmentsTable
                 TextColumn::make('created_at')
                     ->label('Created At')
                     ->formatStateUsing(
-                        fn($state): ?string => self::formatDateTime($state)
+                        fn ($state): ?string => self::formatDateTime($state)
                     )
                     ->placeholder('Not available')
                     ->sortable(),
@@ -101,8 +102,7 @@ class StockAdjustmentsTable
                     ->searchable()
                     ->placeholder('Unknown user')
                     ->description(
-                        fn(StockAdjustment $record): string =>
-                        $record->updater?->roles
+                        fn (StockAdjustment $record): string => $record->updater?->roles
                             ?->pluck('name')
                             ->implode(', ') ?: 'No role assigned'
                     ),
@@ -110,7 +110,7 @@ class StockAdjustmentsTable
                 TextColumn::make('updated_at')
                     ->label('Updated At')
                     ->formatStateUsing(
-                        fn($state): ?string => self::formatDateTime($state)
+                        fn ($state): ?string => self::formatDateTime($state)
                     )
                     ->placeholder('Not available')
                     ->sortable(),
@@ -120,8 +120,7 @@ class StockAdjustmentsTable
                     ->searchable()
                     ->placeholder('Not approved')
                     ->description(
-                        fn(StockAdjustment $record): string =>
-                        $record->approver?->roles
+                        fn (StockAdjustment $record): string => $record->approver?->roles
                             ?->pluck('name')
                             ->implode(', ') ?: (
                                 $record->approver
@@ -133,11 +132,21 @@ class StockAdjustmentsTable
                 TextColumn::make('approved_at')
                     ->label('Approved At')
                     ->formatStateUsing(
-                        fn($state): ?string => self::formatDateTime($state)
+                        fn ($state): ?string => self::formatDateTime($state)
                     )
                     ->placeholder('Awaiting approval')
                     ->sortable(),
             ])
+            ->recordUrl(
+                fn (StockAdjustment $record): ?string => $record->status === 'pending'
+                    && StockAdjustmentResource::canEdit($record)
+                    ? StockAdjustmentResource::getUrl('edit', [
+                        'record' => $record,
+                    ])
+                    : StockAdjustmentResource::getUrl('view', [
+                        'record' => $record,
+                    ])
+            )
             ->filters([
                 SelectFilter::make('status')
                     ->label('Status')
@@ -152,7 +161,7 @@ class StockAdjustmentsTable
                     ->options(
                         collect(StockAdjustmentReason::cases())
                             ->mapWithKeys(
-                                fn(StockAdjustmentReason $reason): array => [
+                                fn (StockAdjustmentReason $reason): array => [
                                     $reason->value => $reason->name,
                                 ]
                             )
@@ -178,14 +187,11 @@ class StockAdjustmentsTable
                             ->afterOrEqual('created_from'),
                     ])
                     ->query(
-                        function (
-                            Builder $query,
-                            array $data
-                        ): Builder {
+                        function (Builder $query, array $data): Builder {
                             return $query
                                 ->when(
                                     $data['created_from'] ?? null,
-                                    fn(
+                                    fn (
                                         Builder $query,
                                         $date
                                     ): Builder => $query->where(
@@ -196,7 +202,7 @@ class StockAdjustmentsTable
                                 )
                                 ->when(
                                     $data['created_until'] ?? null,
-                                    fn(
+                                    fn (
                                         Builder $query,
                                         $date
                                     ): Builder => $query->where(
@@ -209,11 +215,20 @@ class StockAdjustmentsTable
                     ),
             ])
             ->recordActions([
+                ViewAction::make(),
+
                 EditAction::make()
                     ->visible(
-                        fn(StockAdjustment $record): bool =>
-                        $record->status === 'pending'
+                        fn (StockAdjustment $record): bool => $record->status === 'pending'
                     ),
+
+                Action::make('pdf')
+                    ->label('PDF')
+                    ->icon('heroicon-o-document-arrow-down')
+                    ->color('info')
+                    ->visible(fn (StockAdjustment $record): bool => $record->status === 'approved')
+                    ->url(fn (StockAdjustment $record): string => route('stock-adjustments.pdf', ['stockAdjustment' => $record]))
+                    ->openUrlInNewTab(),
 
                 Action::make('approve')
                     ->label('Approve')
@@ -225,14 +240,10 @@ class StockAdjustmentsTable
                         'Approving this adjustment will update stock quantities. This action cannot be undone.'
                     )
                     ->visible(
-                        fn(StockAdjustment $record): bool =>
-                        $record->status === 'pending'
+                        fn (StockAdjustment $record): bool => $record->status === 'pending'
                     )
                     ->action(
-                        function (
-                            StockAdjustment $record,
-                            StockAdjustmentApprovalService $approvalService
-                        ): void {
+                        function (StockAdjustment $record, StockAdjustmentApprovalService $approvalService): void {
                             $user = auth()->user();
 
                             if (

@@ -3,10 +3,12 @@
 use App\Http\Controllers\Api\V1\AdvertisementPopupController;
 use App\Http\Controllers\Api\V1\FooterController;
 use App\Http\Controllers\Api\V1\HomeController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ParcelController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProductReviewController;
+use App\Http\Controllers\Api\V1\PushSubscriptionController;
 use App\Http\Controllers\Api\V1\SettingController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,6 +35,8 @@ Route::controller(FooterController::class)->group(function () {
 });
 
 Route::get('/settings', [SettingController::class, 'index']);
+Route::get('/notifications/store-activity', [NotificationController::class, 'storeActivity']);
+Route::get('/notifications/firebase-config', [PushSubscriptionController::class, 'firebaseConfig']);
 
 Route::get('/advertisement-popup', [AdvertisementPopupController::class, 'index'])
     ->name('advertisement-popup.index');

@@ -8,6 +8,7 @@ use App\Enums\Payment\PaymentStatus;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
 use App\Services\Delivery\CourierShipmentService;
+use App\Services\Notification\PushNotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -142,6 +143,8 @@ class OrderStatusService
                 force: $updatedOrder->courier_booking_mode === 'manual',
             );
         }
+
+        app(PushNotificationService::class)->orderStatusChanged($updatedOrder->loadMissing('user'));
 
         return $updatedOrder;
     }
