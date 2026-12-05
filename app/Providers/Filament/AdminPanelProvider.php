@@ -59,7 +59,7 @@ class AdminPanelProvider extends PanelProvider
                 fn (): View => view('filament.admin.partials.home-button'),
             )
             ->brandLogo(fn () => view('filament.admin.brand-logo'))
-            ->favicon(asset('logo/favicon-dark-32x32.png'))
+            ->favicon(asset('logo/veltrix-icon.svg'))
             ->colors([
                 'primary' => Color::Amber,
             ])
