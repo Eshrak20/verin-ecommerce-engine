@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\OrderReportController;
 use App\Models\StockEntry;
 use App\Services\StockEntryInvoiceService;
 use Illuminate\Support\Facades\Artisan;
@@ -7,6 +8,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/admin');
 Route::view('/home', 'welcome')->name('home');
+
+Route::middleware('auth')
+    ->get('/admin/reports/orders.pdf', [OrderReportController::class, 'pdf'])
+    ->name('admin.reports.orders.pdf');
 
 Route::get(
     '/stock-entries/{stockEntry}/invoice',

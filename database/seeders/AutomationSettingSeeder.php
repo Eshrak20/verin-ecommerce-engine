@@ -14,6 +14,8 @@ class AutomationSettingSeeder extends Seeder
             ['scope' => 'global'],
             [
                 'mode' => AutomationMode::MANUAL,
+                'fraud_mode' => 'manual',
+                'courier_mode' => 'manual',
                 'auto_fraud_check' => true,
                 'auto_confirm_orders' => true,
                 'auto_book_courier' => true,

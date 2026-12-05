@@ -16,17 +16,34 @@ class AutomationSettingsTable
         return $table
             ->columns([
                 TextColumn::make('scope')
+                    ->label('Configuration')
                     ->searchable(),
                 TextColumn::make('mode')
+                    ->label('Overall mode')
                     ->badge()
                     ->searchable(),
-                IconColumn::make('auto_fraud_check')
+                TextColumn::make('fraud_mode')
+                    ->label('Fraud mode')
+                    ->badge()
+                    ->tooltip('Automatic, manual, or disabled fraud checking for new orders.'),
+                TextColumn::make('activeFraudProvider.name')
+                    ->label('Primary fraud checker')
+                    ->searchable(),
+                TextColumn::make('fallbackFraudProvider.name')
+                    ->label('Fallback fraud checker')
+                    ->searchable(),
+                IconColumn::make('auto_fraud_fallback_enabled')
+                    ->label('Fraud fallback enabled')
                     ->boolean(),
                 IconColumn::make('auto_confirm_orders')
+                    ->label('Auto-confirm after fraud')
                     ->boolean(),
-                IconColumn::make('auto_book_courier')
-                    ->boolean(),
+                TextColumn::make('courier_mode')
+                    ->label('Courier mode')
+                    ->badge()
+                    ->tooltip('Automatic, manual, or disabled courier booking for new orders.'),
                 TextColumn::make('fraud_review_threshold')
+                    ->label('Review threshold %')
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('activeCourierProvider.name')

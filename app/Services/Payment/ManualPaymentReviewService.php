@@ -2,6 +2,7 @@
 
 namespace App\Services\Payment;
 
+use App\Enums\Fraud\FraudCheckStatus;
 use App\Enums\Order\OrderStatus;
 use App\Enums\Order\PaymentMethod;
 use App\Enums\Payment\PaymentStatus;
@@ -79,13 +80,37 @@ class ManualPaymentReviewService
 
             $order->update(['payment_status' => $status]);
 
-            $this->orderStatuses->changeStatus(
-                orderId: $order->id,
-                newStatus: $approved ? OrderStatus::CONFIRMED : OrderStatus::CANCELLED,
-                changedBy: $reviewer->getKey(),
-                source: 'admin',
-                note: $approved ? 'Manual mobile payment verified.' : 'Manual mobile payment rejected.',
-            );
+            if (! $approved) {
+                $this->orderStatuses->changeStatus(
+                    orderId: $order->id,
+                    newStatus: OrderStatus::CANCELLED,
+                    changedBy: $reviewer->getKey(),
+                    source: 'admin',
+                    note: 'Manual mobile payment rejected.',
+                );
+
+                return;
+            }
+
+            $latestFraudCheck = $order->fraudChecks()
+                ->latest('checked_at')
+                ->first();
+
+            $fraudPassed = $order->fraud_check_mode === 'skipped'
+                || (
+                    $latestFraudCheck?->status === FraudCheckStatus::COMPLETED
+                    && ! $latestFraudCheck->requires_review
+                );
+
+            if ($fraudPassed) {
+                $this->orderStatuses->changeStatus(
+                    orderId: $order->id,
+                    newStatus: OrderStatus::CONFIRMED,
+                    changedBy: $reviewer->getKey(),
+                    source: 'admin',
+                    note: 'Manual mobile payment verified and fraud check passed.',
+                );
+            }
         }, 3);
     }
 }

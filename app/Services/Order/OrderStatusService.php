@@ -22,13 +22,15 @@ class OrderStatusService
         ?int $changedBy = null,
         string $source = 'admin',
         ?string $note = null,
+        bool $allowFraudReviewOverride = false,
     ): Order {
         $updatedOrder = DB::transaction(function () use (
             $orderId,
             $newStatus,
             $changedBy,
             $source,
-            $note
+            $note,
+            $allowFraudReviewOverride,
         ) {
             $order = Order::query()
                 ->lockForUpdate()
@@ -38,6 +40,23 @@ class OrderStatusService
 
             if ($oldStatus === $newStatus) {
                 return $order;
+            }
+
+            if ($newStatus === OrderStatus::CONFIRMED && ! $allowFraudReviewOverride) {
+                $latestFraudCheck = $order->fraudChecks()->latest('checked_at')->first();
+
+                if (
+                    $order->fraud_check_mode !== 'skipped'
+                    && (
+                        ! $latestFraudCheck
+                        || $latestFraudCheck->status->value !== 'completed'
+                        || $latestFraudCheck->requires_review
+                    )
+                ) {
+                    throw ValidationException::withMessages([
+                        'status' => 'A passing fraud check is required before confirming this order.',
+                    ]);
+                }
             }
 
             if ($order->payment_method === PaymentMethod::Manual && $order->payment_status === PaymentStatus::PENDING) {
@@ -114,7 +133,14 @@ class OrderStatusService
         });
 
         if ($newStatus === OrderStatus::CONFIRMED) {
-            app(CourierShipmentService::class)->queueForOrder($updatedOrder);
+            app(OrderNotificationService::class)->sendOrderConfirmationNotifications(
+                $updatedOrder->loadMissing('items'),
+            );
+
+            app(CourierShipmentService::class)->queueForOrder(
+                $updatedOrder,
+                force: $updatedOrder->courier_booking_mode === 'manual',
+            );
         }
 
         return $updatedOrder;

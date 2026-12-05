@@ -169,10 +169,9 @@ class OrderInfolist
                             fn ($state): string => is_array($state)
                                 ? collect($state)
                                     ->map(
-                                        fn ($value, $key) =>
-                                            str($key)->headline()
-                                            . ': '
-                                            . (
+                                        fn ($value, $key) => str($key)->headline()
+                                            .': '
+                                            .(
                                                 is_scalar($value)
                                                     ? (string) $value
                                                     : json_encode($value)
@@ -247,6 +246,33 @@ class OrderInfolist
                         ->label('Grand Total')
                         ->money('BDT')
                         ->weight('bold'),
+                ]),
+
+            Section::make('Automation & Delivery')
+                ->columns(3)
+                ->schema([
+                    TextEntry::make('fraud_check_mode')
+                        ->label('Fraud mode')->badge(),
+                    TextEntry::make('latestFraudCheck.provider')
+                        ->label('Fraud provider')->placeholder('Not checked'),
+                    TextEntry::make('latestFraudCheck.score')
+                        ->label('Fraud score')->numeric(decimalPlaces: 2)
+                        ->placeholder('Not checked'),
+                    TextEntry::make('latestFraudCheck.requires_review')
+                        ->label('Manual review')
+                        ->formatStateUsing(fn ($state): string => $state === null
+                            ? 'Not checked'
+                            : ($state ? 'Required' : 'Passed'))
+                        ->badge(),
+                    TextEntry::make('courier_booking_mode')
+                        ->label('Courier mode')->badge(),
+                    TextEntry::make('latestShipment.status')
+                        ->label('Courier status')->badge()->placeholder('No parcel'),
+                    TextEntry::make('latestShipment.tracking_code')
+                        ->label('Tracking code')->copyable()->placeholder('No tracking code'),
+                    TextEntry::make('cancellation_reason')
+                        ->label('Cancellation reason')->placeholder('Not cancelled')
+                        ->columnSpanFull(),
                 ]),
         ]);
     }

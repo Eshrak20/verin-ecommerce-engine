@@ -22,6 +22,8 @@ class Order extends Model
         'status',
         'payment_method',
         'payment_status',
+        'fraud_check_mode',
+        'courier_booking_mode',
         'subtotal',
         'discount_amount',
         'shipping_charge',
@@ -30,6 +32,8 @@ class Order extends Model
         'currency',
         'customer_note',
         'admin_note',
+        'cancellation_reason',
+        'fraud_reviewed_by',
         'confirmed_at',
         'cancelled_at',
         'delivered_at',
@@ -46,6 +50,7 @@ class Order extends Model
             'status' => OrderStatus::class,
             'payment_method' => PaymentMethod::class,
             'payment_status' => PaymentStatus::class,
+            'fraud_reviewed_at' => 'datetime',
 
             'subtotal' => 'decimal:2',
             'discount_amount' => 'decimal:2',
@@ -62,6 +67,11 @@ class Order extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function fraudReviewedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'fraud_reviewed_by');
     }
 
     public function items(): HasMany

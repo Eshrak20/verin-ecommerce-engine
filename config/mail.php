@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'order_notification_emails' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('ORDER_NOTIFICATION_EMAIL', '')),
+    ))),
 
     /*
     |--------------------------------------------------------------------------

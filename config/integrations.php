@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Delivery\Drivers\SteadfastCourierGateway;
+use App\Services\Fraud\Drivers\FraudBdFraudCheckProvider;
 
 return [
     /*
@@ -27,7 +28,7 @@ return [
         'provider' => env('FRAUD_PROVIDER'),
 
         'drivers' => [
-            // 'ecourier' => App\Services\Fraud\Drivers\EcourierFraudCheckProvider::class,
+            'fraudbd' => FraudBdFraudCheckProvider::class,
         ],
     ],
 ];

@@ -4,9 +4,12 @@ namespace App\Services\Order;
 
 use App\Enums\AutomationMode;
 use App\Enums\Fraud\FraudScoreType;
+use App\Enums\Order\PaymentMethod;
+use App\Enums\Payment\PaymentStatus;
 use App\Jobs\CheckOrderFraud;
 use App\Models\AutomationSetting;
 use App\Models\CourierProvider;
+use App\Models\FraudProvider;
 use App\Models\Order;
 
 class OrderAutomationService
@@ -31,8 +34,40 @@ class OrderAutomationService
         $settings = $this->settings();
 
         return $settings !== null
-            && $settings->mode === AutomationMode::AUTOMATIC
-            && $settings->auto_fraud_check;
+            && (($settings->fraud_mode ?? null) === 'automatic'
+                || ($settings->fraud_mode ?? null) === null
+                && $settings->mode === AutomationMode::AUTOMATIC
+                && $settings->auto_fraud_check);
+    }
+
+    public function fraudCheckModeForNewOrder(): string
+    {
+        $settings = $this->settings();
+
+        if (! $settings) {
+            return 'manual';
+        }
+
+        if (in_array($settings->fraud_mode, ['automatic', 'manual', 'skipped'], true)) {
+            return $settings->fraud_mode;
+        }
+
+        return $settings->mode === AutomationMode::AUTOMATIC && $settings->auto_fraud_check
+            ? 'automatic'
+            : 'manual';
+    }
+
+    public function courierBookingModeForNewOrder(): string
+    {
+        $settings = $this->settings();
+
+        if (! $settings) {
+            return 'manual';
+        }
+
+        return $settings->courier_mode === 'automatic' && $this->activeProvider() !== null
+            ? 'automatic'
+            : ($settings->courier_mode === 'skipped' ? 'skipped' : 'manual');
     }
 
     public function shouldAutoConfirmOrders(): bool
@@ -40,8 +75,39 @@ class OrderAutomationService
         $settings = $this->settings();
 
         return $settings !== null
-            && $settings->mode === AutomationMode::AUTOMATIC
+            && ($settings->fraud_mode ?? null) === 'automatic'
             && $settings->auto_confirm_orders;
+    }
+
+    /** @return array<int, FraudProvider> */
+    public function fraudProvidersForCheck(): array
+    {
+        $settings = $this->settings();
+
+        if (! $settings?->active_fraud_provider_id) {
+            return [];
+        }
+
+        $ids = array_filter([
+            $settings->active_fraud_provider_id,
+            $settings->auto_fraud_fallback_enabled
+                ? $settings->fallback_fraud_provider_id
+                : null,
+        ]);
+
+        $providers = FraudProvider::query()
+            ->whereIn('id', $ids)
+            ->where('is_enabled', true)
+            ->where('is_available', true)
+            ->get()
+            ->keyBy('id');
+
+        return array_values(array_filter([
+            $providers->get($settings->active_fraud_provider_id),
+            $settings->auto_fraud_fallback_enabled
+                ? $providers->get($settings->fallback_fraud_provider_id)
+                : null,
+        ]));
     }
 
     public function shouldAutoBookCourier(): bool
@@ -50,8 +116,7 @@ class OrderAutomationService
 
         if (
             ! $settings
-            || $settings->mode !== AutomationMode::AUTOMATIC
-            || ! $settings->auto_book_courier
+            || ($settings->courier_mode ?? null) !== 'automatic'
             || ! $settings->active_courier_provider_id
         ) {
             return false;
@@ -110,12 +175,28 @@ class OrderAutomationService
 
     public function scheduleFraudCheck(Order $order): bool
     {
-        if (! $this->shouldRunFraudCheck()) {
+        if (
+            $order->fraud_check_mode !== 'automatic'
+            || ! $this->shouldRunFraudCheck()
+        ) {
             return false;
         }
 
         CheckOrderFraud::dispatch($order->id);
 
         return true;
+    }
+
+    public function shouldAutoConfirmAfterFraud(Order $order): bool
+    {
+        if (
+            $order->payment_method === PaymentMethod::Manual
+            && $order->payment_status === PaymentStatus::PENDING
+        ) {
+            return false;
+        }
+
+        return $order->fraud_check_mode === 'automatic'
+            && $this->shouldAutoConfirmOrders();
     }
 }

@@ -73,6 +73,7 @@ return [
         'stock_adjustments.approve',
         'integration_settings.edit',
         'payments.verify_manual',
+        'orders.send_customer_email',
     ],
 
     'route_permissions' => [

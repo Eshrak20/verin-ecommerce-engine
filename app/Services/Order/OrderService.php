@@ -27,6 +27,7 @@ class OrderService
         private CouponValidationService $couponValidationService,
         private CouponRedemptionService $couponRedemptionService,
         private IntegrationSettingsService $integrationSettings,
+        private OrderAutomationService $automation,
     ) {}
 
     /**
@@ -177,6 +178,8 @@ class OrderService
                 'status' => OrderStatus::PENDING,
                 'payment_method' => $paymentMethod,
                 'payment_status' => $paymentStatus,
+                'fraud_check_mode' => $this->automation->fraudCheckModeForNewOrder(),
+                'courier_booking_mode' => $this->automation->courierBookingModeForNewOrder(),
 
                 'subtotal' => $pricing['subtotal'],
                 'discount_amount' => $pricing['discount_amount'],
@@ -238,11 +241,18 @@ class OrderService
                     ->delete();
             }
 
-            return $order->load([
+            $order = $order->load([
                 'items',
                 'payments',
                 'statusHistories',
             ]);
+
+            DB::afterCommit(function () use ($order): void {
+                app(OrderNotificationService::class)->sendOrderRequestNotifications($order);
+                app(OrderAutomationService::class)->scheduleFraudCheck($order);
+            });
+
+            return $order;
 
         }, 3);
     }

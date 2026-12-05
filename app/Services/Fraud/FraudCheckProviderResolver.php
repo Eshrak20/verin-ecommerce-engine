@@ -2,33 +2,26 @@
 
 namespace App\Services\Fraud;
 
+use App\Models\FraudProvider;
 use App\Services\Fraud\Contracts\FraudCheckProvider;
 use RuntimeException;
 
 class FraudCheckProviderResolver
 {
-    public function providerName(): string
+    public function providerName(?FraudProvider $provider = null): string
     {
-        return (string) (
-            config('integrations.fraud.provider') ?: 'unconfigured'
-        );
+        return $provider?->code
+            ?? (string) (config('integrations.fraud.provider') ?: 'unconfigured');
     }
 
-    public function resolve(): FraudCheckProvider
+    public function resolve(FraudProvider $provider): FraudCheckProvider
     {
-        $provider = config('integrations.fraud.provider');
-
-        if (! is_string($provider) || $provider === '') {
-            throw new RuntimeException(
-                'No fraud-check provider has been selected.'
-            );
-        }
-
-        $driverClass = config("integrations.fraud.drivers.{$provider}");
+        $providerCode = strtolower(trim($provider->code));
+        $driverClass = config("integrations.fraud.drivers.{$providerCode}");
 
         if (! is_string($driverClass) || ! class_exists($driverClass)) {
             throw new RuntimeException(
-                "No valid fraud-check driver configured for [{$provider}]."
+                "No valid fraud-check driver configured for [{$provider->code}]."
             );
         }
 

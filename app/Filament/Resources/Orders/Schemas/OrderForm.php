@@ -61,6 +61,30 @@ class OrderForm
                         Textarea::make('admin_note')
                             ->label('Internal Admin Note')
                             ->columnSpanFull(),
+
+                        Select::make('fraud_check_mode')
+                            ->label('Fraud checking')
+                            ->options([
+                                'automatic' => 'Automatic API check',
+                                'manual' => 'Manual check from order list',
+                                'skipped' => 'Skip API check',
+                            ])
+                            ->helperText('Automatic calls the configured provider after checkout. Manual adds a Check Fraud button. Skip does not call any fraud API for this order.')
+                            ->default('manual')
+                            ->required()
+                            ->native(false),
+
+                        Select::make('courier_booking_mode')
+                            ->label('Courier booking')
+                            ->options([
+                                'automatic' => 'Automatic Steadfast booking',
+                                'manual' => 'Manual booking',
+                                'skipped' => 'Manual parcel / no courier API',
+                            ])
+                            ->helperText('Automatic books after confirmation. Manual books only after an admin confirms. Skip is for parcels handled without the courier API.')
+                            ->default('manual')
+                            ->required()
+                            ->native(false),
                     ]),
 
                 Section::make('Order Summary')

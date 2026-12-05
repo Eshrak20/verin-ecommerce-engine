@@ -5,10 +5,12 @@ namespace App\Jobs;
 use App\Enums\Fraud\FraudCheckStatus;
 use App\Enums\Fraud\FraudScoreType;
 use App\Enums\IntegrationLogStatus;
+use App\Enums\Order\OrderStatus;
 use App\Models\Order;
+use App\Services\Fraud\FraudCheckService;
 use App\Services\Integration\IntegrationLogService;
 use App\Services\Order\OrderAutomationService;
-use App\Services\Fraud\FraudCheckService;
+use App\Services\Order\OrderStatusService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -58,7 +60,7 @@ class CheckOrderFraud implements ShouldQueue
             );
 
             $order->fraudChecks()->create([
-                'provider' => $fraudService->providerName(),
+                'provider' => $result['provider'] ?? $fraudService->providerName(),
                 'status' => FraudCheckStatus::COMPLETED,
                 'score' => $score,
                 'score_type' => $scoreType,
@@ -68,8 +70,13 @@ class CheckOrderFraud implements ShouldQueue
                 'checked_at' => now(),
             ]);
 
+            $order->forceFill([
+                'fraud_reviewed_at' => now(),
+                'fraud_reviewed_by' => null,
+            ])->save();
+
             $logs->record(
-                provider: $fraudService->providerName(),
+                provider: $result['provider'] ?? $fraudService->providerName(),
                 operation: 'check_order',
                 status: IntegrationLogStatus::SUCCESS,
                 referenceType: 'order',
@@ -80,6 +87,18 @@ class CheckOrderFraud implements ShouldQueue
                     'requires_review' => $requiresReview,
                 ],
             );
+
+            if (
+                ! $requiresReview
+                && $automation->shouldAutoConfirmAfterFraud($order)
+            ) {
+                app(OrderStatusService::class)->changeStatus(
+                    orderId: $order->id,
+                    newStatus: OrderStatus::CONFIRMED,
+                    source: 'automation',
+                    note: 'Automatically confirmed after a passing fraud check.',
+                );
+            }
         } catch (Throwable $exception) {
             $isFinalAttempt = $this->attempts() >= $this->tries;
 

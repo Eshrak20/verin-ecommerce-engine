@@ -1,0 +1,4 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Order notification</title><style>{!! file_get_contents(resource_path('views/emails/orders/email.css')) !!}</style></head><body><div class="wrapper">
+@include('emails.orders.partials.header')
+<div class="card"><div class="eyebrow">{{ $event === 'confirmation' ? 'Order confirmed' : 'New order request' }}</div><h1>{{ $event === 'confirmation' ? 'Order confirmed' : 'New order needs attention' }}</h1><p>Customer: <strong>{{ $order->customer_name }}</strong> · {{ $order->customer_email ?: 'No email' }}</p><p>Phone: {{ $order->customer_phone }} · Payment: {{ $order->payment_method?->value ?? $order->payment_method }}</p>@include('emails.orders.partials.items') @include('emails.orders.partials.summary')<p class="admin-note"><strong>Shipping address:</strong><br>{{ collect($order->shipping_address ?? [])->values()->implode(', ') }}</p></div>
+@include('emails.orders.partials.footer')</div></body></html>

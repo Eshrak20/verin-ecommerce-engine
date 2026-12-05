@@ -15,9 +15,13 @@ class CourierShipmentService
         private OrderAutomationService $automation,
     ) {}
 
-    public function queueForOrder(Order $order): ?CourierShipment
+    public function queueForOrder(Order $order, bool $force = false): ?CourierShipment
     {
-        if (! $this->automation->shouldAutoBookCourier()) {
+        if ($order->courier_booking_mode === 'skipped') {
+            return null;
+        }
+
+        if (! $force && $order->courier_booking_mode !== 'automatic') {
             return null;
         }
 

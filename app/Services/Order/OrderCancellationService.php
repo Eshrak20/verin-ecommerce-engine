@@ -99,13 +99,54 @@ class OrderCancellationService
             $this->orderReservationService->releaseForOrder($order);
             $this->couponRedemptionService->release($order);
 
-            return $this->orderStatusService->changeStatus(
+            $cancelled = $this->orderStatusService->changeStatus(
                 orderId: $order->id,
                 newStatus: OrderStatus::CANCELLED,
                 changedBy: $userId,
                 source: 'customer',
                 note: 'Customer cancelled the order within the allowed cancellation window.',
             );
+
+            $cancelled->forceFill([
+                'cancellation_reason' => 'Customer cancelled within the allowed cancellation window.',
+            ])->save();
+
+            return $cancelled;
+        }, 3);
+    }
+
+    public function cancelByAdmin(Order $order, int $userId, string $reason): Order
+    {
+        if ($order->status === OrderStatus::CANCELLED) {
+            return $order;
+        }
+
+        if (in_array($order->status, [
+            OrderStatus::SHIPPED,
+            OrderStatus::DELIVERED,
+            OrderStatus::RETURNED,
+            OrderStatus::REFUNDED,
+        ], true)) {
+            throw ValidationException::withMessages([
+                'reason' => 'This order cannot be cancelled after shipment.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($order, $userId, $reason): Order {
+            $this->orderReservationService->releaseForOrder($order);
+            $this->couponRedemptionService->release($order);
+
+            $cancelled = $this->orderStatusService->changeStatus(
+                orderId: $order->id,
+                newStatus: OrderStatus::CANCELLED,
+                changedBy: $userId,
+                source: 'admin',
+                note: $reason,
+            );
+
+            $cancelled->forceFill(['cancellation_reason' => $reason])->save();
+
+            return $cancelled->refresh();
         }, 3);
     }
 }
