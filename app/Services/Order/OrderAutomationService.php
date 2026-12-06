@@ -158,17 +158,24 @@ class OrderAutomationService
             return true;
         }
 
-        $fraudRisk = match ($scoreType) {
-            FraudScoreType::FRAUD_RISK => $score,
-            FraudScoreType::DELIVERY_SUCCESS => 100 - $score,
-        };
+        $threshold = $settings->fraud_review_threshold;
 
-        // Invalid provider results should not be auto-approved.
-        if ($fraudRisk < 0 || $fraudRisk > 100) {
+        // Invalid provider results or settings should not be auto-approved.
+        if (
+            ! is_finite($score)
+            || $score < 0
+            || $score > 100
+            || ! is_int($threshold)
+            || $threshold < 0
+            || $threshold > 100
+        ) {
             return true;
         }
 
-        return $fraudRisk >= $settings->fraud_review_threshold;
+        return match ($scoreType) {
+            FraudScoreType::FRAUD_RISK => $score >= $threshold,
+            FraudScoreType::DELIVERY_SUCCESS => $score < $threshold,
+        };
     }
 
     public function scheduleFraudCheck(Order $order): bool

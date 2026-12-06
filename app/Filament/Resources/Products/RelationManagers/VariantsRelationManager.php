@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Products\RelationManagers;
 
+use App\Filament\Filters\DateRangeFilter;
 use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Resources\Products\Schemas\VariantForm;
 use App\Models\AttributeValue;
@@ -236,14 +237,17 @@ class VariantsRelationManager extends RelationManager
             ])
 
             ->filters([
+                DateRangeFilter::make(),
                 TrashedFilter::make()->label('Archived variants')
                     ->trueLabel('Include archived variants')
                     ->falseLabel('Only archived variants'),
             ])
+            ->recordUrl(fn (Variant $record): ?string => null)
             ->recordActions([
                 EditAction::make()
                     ->modalHeading('Edit Product Variant')
                     ->modalWidth('5xl')
+                    ->visible(fn (Variant $record): bool => ! $record->trashed())
                     ->after(function (Variant $record): void {
                         $record->syncColorGallery();
                     }),
@@ -254,9 +258,11 @@ class VariantsRelationManager extends RelationManager
                     ->modalDescription('Remove this variant from the storefront and keep its history.')
                     ->modalSubmitActionLabel('Archive')
                     ->successNotificationTitle('Variant archived')
+                    ->visible(fn (Variant $record): bool => ! $record->trashed())
                     ->authorize(fn (): bool => ProductResource::canDelete($this->getOwnerRecord())),
 
                 RestoreAction::make()
+                    ->visible(fn (Variant $record): bool => $record->trashed())
                     ->authorize(fn (): bool => ProductResource::canEdit($this->getOwnerRecord())),
 
                 ForceDeleteAction::make()

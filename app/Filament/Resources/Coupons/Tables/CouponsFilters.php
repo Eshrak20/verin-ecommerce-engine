@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Coupons\Tables;
 
+use App\Filament\Filters\DateRangeFilter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 
@@ -10,6 +11,8 @@ class CouponsFilters
     public static function make(): array
     {
         return [
+            DateRangeFilter::make(),
+
             SelectFilter::make('scope')
                 ->label('Coupon Scope')
                 ->options([

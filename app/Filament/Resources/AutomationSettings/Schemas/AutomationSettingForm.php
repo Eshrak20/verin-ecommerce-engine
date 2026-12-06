@@ -99,7 +99,7 @@ class AutomationSettingForm
                             ->required(),
                         TextInput::make('fraud_review_threshold')
                             ->label('Fraud review threshold (%)')
-                            ->helperText('A calculated fraud risk at or above this percentage stops automatic confirmation. Lower values are stricter.')
+                            ->helperText('Fraud-risk scores at or above this percentage, or delivery-success scores below it, stop automatic confirmation.')
                             ->required()
                             ->numeric()
                             ->minValue(0)

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ProductReviews;
 
+use App\Filament\Filters\DateRangeFilter;
 use App\Filament\Resources\Concerns\RequiresResourcePermission;
 use App\Filament\Resources\ProductReviews\Pages\ManageProductReviews;
 use App\Models\ProductReview;
@@ -80,6 +81,7 @@ class ProductReviewResource extends Resource
                 TextColumn::make('created_at')->dateTime()->sortable(),
             ])
             ->filters([
+                DateRangeFilter::make(),
                 TrashedFilter::make()
                     ->label('Archived reviews')
                     ->trueLabel('Include archived reviews')
@@ -112,6 +114,7 @@ class ProductReviewResource extends Resource
                 RestoreAction::make()
                     ->label('Restore')
                     ->successNotificationTitle('Review restored')
+                    ->visible(fn (ProductReview $record): bool => $record->trashed())
                     ->authorize(fn (ProductReview $record): bool => static::canViewAny() && static::canDelete($record)),
             ])
             ->toolbarActions([

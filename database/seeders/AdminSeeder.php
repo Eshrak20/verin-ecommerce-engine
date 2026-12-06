@@ -14,19 +14,26 @@ class AdminSeeder extends Seeder
 {
     public function run(): void
     {
-        $admin = User::query()
-            ->where('email', 'eshrakg62@gmail.com')
-            ->first()
-            ?? User::query()->where('email', 'admin@example.com')->first()
-            ?? new User;
+        $adminEmail = config('rbac.admin.email');
+        $adminName = config('rbac.admin.name');
+        $adminPassword = config('rbac.admin.password');
 
-        $admin->forceFill([
-            'name' => 'Admin',
-            'email' => 'eshrakg62@gmail.com',
-            'password' => Hash::make('password'),
+        $admin = User::query()->firstOrNew([
+            'email' => $adminEmail,
+        ]);
+
+        $admin->fill([
+            'name' => $adminName,
+            'email' => $adminEmail,
             'email_verified_at' => now(),
             'is_active' => true,
-        ])->save();
+        ]);
+
+        if (! $admin->exists) {
+            $admin->password = Hash::make($adminPassword);
+        }
+
+        $admin->save();
 
         if (! Schema::hasTable('roles')) {
             return;
@@ -45,6 +52,7 @@ class AdminSeeder extends Seeder
         ]);
 
         $admin->assignRole($role);
+
         $this->syncSuperAdminPermissions($role);
         $this->removeLegacySuperAdminRole($role);
     }

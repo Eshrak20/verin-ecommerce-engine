@@ -9,6 +9,7 @@ use App\Enums\Order\OrderStatus;
 use App\Models\Order;
 use App\Services\Fraud\FraudCheckService;
 use App\Services\Integration\IntegrationLogService;
+use App\Services\Notification\PushNotificationService;
 use App\Services\Order\OrderAutomationService;
 use App\Services\Order\OrderStatusService;
 use Illuminate\Bus\Queueable;
@@ -43,13 +44,20 @@ class CheckOrderFraud implements ShouldQueue
         FraudCheckService $fraudService,
         OrderAutomationService $automation,
         IntegrationLogService $logs,
+        PushNotificationService $notifications,
     ): void {
         $order = Order::query()->findOrFail($this->orderId);
 
         try {
             $result = $fraudService->check($order);
 
-            $score = isset($result['score']) ? (float) $result['score'] : null;
+            $rawScore = $result['score'] ?? null;
+            $score = is_numeric($rawScore) ? (float) $rawScore : null;
+
+            if ($score !== null && ! is_finite($score)) {
+                $score = null;
+            }
+
             $scoreType = FraudScoreType::tryFrom(
                 (string) ($result['score_type'] ?? '')
             );
@@ -87,6 +95,10 @@ class CheckOrderFraud implements ShouldQueue
                     'requires_review' => $requiresReview,
                 ],
             );
+
+            if ($requiresReview) {
+                $notifications->fraudReviewRequired($order);
+            }
 
             if (
                 ! $requiresReview

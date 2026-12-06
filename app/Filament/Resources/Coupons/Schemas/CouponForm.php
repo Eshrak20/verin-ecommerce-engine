@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\Coupons\Schemas;
 
+use App\Filament\Resources\Coupons\Tables\CouponProductsTable;
 use App\Models\Coupon;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\ModalTableSelect;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -31,8 +33,7 @@ class CouponForm
                         ->required()
                         ->maxLength(64)
                         ->dehydrateStateUsing(
-                            fn(?string $state): string =>
-                            Str::upper(trim((string) $state))
+                            fn (?string $state): string => Str::upper(trim((string) $state))
                         )
                         ->unique(ignoreRecord: true)
                         ->suffixAction(
@@ -42,13 +43,13 @@ class CouponForm
                                 ->tooltip('Generate a unique coupon code')
                                 ->action(function (Set $set): void {
                                     do {
-                                        $code = 'SAVE-' . Str::upper(
+                                        $code = 'SAVE-'.Str::upper(
                                             Str::random(8)
                                         );
                                     } while (
                                         Coupon::query()
-                                        ->where('code', $code)
-                                        ->exists()
+                                            ->where('code', $code)
+                                            ->exists()
                                     );
 
                                     $set('code', $code);
@@ -95,8 +96,7 @@ class CouponForm
                         ->minValue(0.01)
                         ->required()
                         ->suffix(
-                            fn($get): string =>
-                            $get('discount_type') === 'percentage'
+                            fn ($get): string => $get('discount_type') === 'percentage'
                                 ? '%'
                                 : '৳'
                         ),
@@ -108,8 +108,7 @@ class CouponForm
                         ->nullable()
                         ->prefix('৳')
                         ->visible(
-                            fn($get): bool =>
-                            $get('discount_type') === 'percentage'
+                            fn ($get): bool => $get('discount_type') === 'percentage'
                         ),
 
                     TextInput::make('min_order_amount')
@@ -120,20 +119,19 @@ class CouponForm
                         ->required()
                         ->prefix('৳'),
 
-                    Select::make('products')
+                    ModalTableSelect::make('products')
                         ->label('Eligible Products')
                         ->relationship('products', 'name')
                         ->multiple()
-                        ->searchable()
-                        ->preload()
-                        ->native(false)
+                        ->tableConfiguration(CouponProductsTable::class)
+                        ->helperText(
+                            'Open the product table to search, filter, and select eligible products.'
+                        )
                         ->visible(
-                            fn($get): bool =>
-                            $get('scope') === 'product'
+                            fn ($get): bool => $get('scope') === 'product'
                         )
                         ->required(
-                            fn($get): bool =>
-                            $get('scope') === 'product'
+                            fn ($get): bool => $get('scope') === 'product'
                         )
                         ->columnSpanFull(),
                 ])
@@ -198,7 +196,7 @@ class CouponForm
                 )
                 ->icon('heroicon-o-shield-check')
                 ->schema([
-                    //! Here later included the admin only 
+                    // ! Here later included the admin only
                     // Toggle::make('requires_below_cost_approval')
                     //     ->label('Below-Cost Campaign')
                     //     ->default(false)
@@ -221,8 +219,7 @@ class CouponForm
                     Placeholder::make('approval_status_display')
                         ->label('Approval Status')
                         ->content(
-                            fn(?Coupon $record): string =>
-                            $record?->approved_at
+                            fn (?Coupon $record): string => $record?->approved_at
                                 ? 'Approved'
                                 : 'Not approved'
                         ),
@@ -231,8 +228,7 @@ class CouponForm
                         ->label('Approval Reason')
                         ->rows(3)
                         ->visible(
-                            fn(?Coupon $record): bool =>
-                            (bool) $record?->approved_at
+                            fn (?Coupon $record): bool => (bool) $record?->approved_at
                         )
                         ->disabled()
                         ->dehydrated(false)
@@ -241,12 +237,10 @@ class CouponForm
                     Placeholder::make('approved_by_display')
                         ->label('Approved By')
                         ->content(
-                            fn(?Coupon $record): string =>
-                            $record?->approver?->name ?? 'Not approved'
+                            fn (?Coupon $record): string => $record?->approver?->name ?? 'Not approved'
                         )
                         ->visible(
-                            fn(?Coupon $record): bool =>
-                            (bool) $record?->approved_at
+                            fn (?Coupon $record): bool => (bool) $record?->approved_at
                         ),
                 ])
                 ->columns(2)

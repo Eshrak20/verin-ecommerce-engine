@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\AdvertisementPopups\Tables;
 
+use App\Filament\Filters\DateRangeFilter;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -27,6 +28,7 @@ class AdvertisementPopupsTable
                 TextColumn::make('created_at')->dateTime()->sortable(),
             ])
             ->filters([
+                DateRangeFilter::make(),
                 //
             ])
             ->recordActions([

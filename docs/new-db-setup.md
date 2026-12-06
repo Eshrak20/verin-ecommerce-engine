@@ -9,3 +9,8 @@ $user->assignRole(config('rbac.super_admin_role'));
 $user->forceFill(['is_active' => true, 'email_verified_at' => now()])->save();
 
 then exit
+
+
+
+php artisan permissions:sync --apply
+php artisan db:seed --force

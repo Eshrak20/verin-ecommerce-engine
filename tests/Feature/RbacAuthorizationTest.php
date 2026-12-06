@@ -35,6 +35,24 @@ class RbacAuthorizationTest extends TestCase
         $this->assertSame(count(config('rbac.manual_permissions')), Permission::query()->count());
     }
 
+    public function test_database_seeder_creates_the_configured_super_admin(): void
+    {
+        config([
+            'rbac.admin.email' => 'eshrakg62@gmail.com',
+            'rbac.admin.name' => 'Admin',
+            'rbac.admin.password' => 'password',
+        ]);
+
+        Artisan::call('permissions:sync', ['--apply' => true]);
+        Artisan::call('db:seed', ['--class' => 'Database\\Seeders\\AdminSeeder', '--force' => true]);
+
+        $admin = User::query()->where('email', 'eshrakg62@gmail.com')->firstOrFail();
+
+        $this->assertTrue($admin->is_active);
+        $this->assertNotNull($admin->email_verified_at);
+        $this->assertTrue($admin->hasRole(config('rbac.super_admin_role')));
+    }
+
     public function test_managed_unmapped_routes_fail_sync_until_explicitly_mapped(): void
     {
         Route::get('/_test/reports/export', fn () => 'ok')->name('admin.api.reports.export');

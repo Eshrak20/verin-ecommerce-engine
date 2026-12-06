@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\PushSubscription;
 use App\Services\Integration\IntegrationSettingsService;
+use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -26,6 +27,13 @@ class PushSubscriptionController extends Controller
         );
 
         return $this->response(true, 'Push subscription registered successfully.', 201, $subscription);
+    }
+
+    public function storeWeb(Request $request): JsonResponse
+    {
+        abort_unless($request->user()?->canAccessPanel(Filament::getPanel('admin')), 403);
+
+        return $this->store($request);
     }
 
     public function destroy(Request $request, PushSubscription $subscription): JsonResponse

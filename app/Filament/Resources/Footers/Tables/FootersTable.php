@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Footers\Tables;
 
 use App\Filament\Actions\CloneRecordAction;
+use App\Filament\Filters\DateRangeFilter;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -44,6 +45,7 @@ class FootersTable
                     ->searchable(),
             ])
             ->filters([
+                DateRangeFilter::make(),
                 //
             ])
             ->recordActions([

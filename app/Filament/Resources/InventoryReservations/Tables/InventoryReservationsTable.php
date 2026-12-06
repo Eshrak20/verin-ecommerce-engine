@@ -2,8 +2,12 @@
 
 namespace App\Filament\Resources\InventoryReservations\Tables;
 
+use App\Filament\Filters\DateRangeFilter;
+use App\Filament\Resources\InventoryReservations\InventoryReservationResource;
+use App\Models\InventoryReservation;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -61,6 +65,7 @@ class InventoryReservationsTable
                         : 'gray'),
             ])
             ->filters([
+                DateRangeFilter::make(),
                 TrashedFilter::make()
                     ->label('Archived reservations')
                     ->trueLabel('Include archived reservations')
@@ -73,6 +78,16 @@ class InventoryReservationsTable
                         'fulfilled' => 'Fulfilled',
                         'expired' => 'Expired',
                     ]),
+            ])
+            ->recordUrl(
+                fn (InventoryReservation $record): ?string => $record->trashed()
+                    ? null
+                    : InventoryReservationResource::getUrl('edit', ['record' => $record])
+            )
+            ->recordActions([
+                RestoreAction::make()
+                    ->label('Restore')
+                    ->visible(fn (InventoryReservation $record): bool => $record->trashed()),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

@@ -4,6 +4,12 @@ return [
     'guard' => env('RBAC_GUARD', 'web'),
     'super_admin_role' => env('RBAC_SUPER_ADMIN_ROLE', 'Super Admin'),
 
+    'admin' => [
+        'name' => env('ADMIN_NAME', 'Admin'),
+        'email' => env('ADMIN_EMAIL', 'eshrakg62@gmail.com'),
+        'password' => env('ADMIN_PASSWORD', 'password'),
+    ],
+
     'default_roles' => [
         'Super Admin',
         'Admin',

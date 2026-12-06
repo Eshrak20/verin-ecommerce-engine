@@ -3,8 +3,10 @@
 namespace App\Jobs;
 
 use App\Enums\IntegrationLogStatus;
+use App\Models\CourierShipment;
 use App\Services\Delivery\CourierBookingService;
 use App\Services\Integration\IntegrationLogService;
+use App\Services\Notification\PushNotificationService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -35,6 +37,7 @@ class BookCourierShipment implements ShouldQueue
     public function handle(
         CourierBookingService $bookingService,
         IntegrationLogService $logs,
+        PushNotificationService $notifications,
     ): void {
         try {
             $shipment = $bookingService->book($this->shipmentId);
@@ -60,6 +63,14 @@ class BookCourierShipment implements ShouldQueue
                 referenceId: $this->shipmentId,
                 errorMessage: $exception->getMessage(),
             );
+
+            $shipment = CourierShipment::query()
+                ->with('order')
+                ->find($this->shipmentId);
+
+            if ($shipment) {
+                $notifications->courierBookingFailed($shipment);
+            }
 
             // Don't throw here: the booking outcome may be unknown.
             // Reconciliation must happen before an admin or worker retries.

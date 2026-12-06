@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\OrderReportController;
+use App\Http\Controllers\Api\V1\PushSubscriptionController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HomeController;
 use App\Models\StockAdjustment;
@@ -21,6 +22,10 @@ Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])
 Route::middleware('auth')
     ->get('/admin/reports/orders.pdf', [OrderReportController::class, 'pdf'])
     ->name('admin.reports.orders.pdf');
+
+Route::middleware('auth')
+    ->post('/admin/push-subscriptions', [PushSubscriptionController::class, 'storeWeb'])
+    ->name('admin.push-subscriptions.store');
 
 Route::get(
     '/stock-entries/{stockEntry}/invoice',

@@ -2,11 +2,13 @@
 
 namespace App\Filament\Resources\Products\Tables;
 
+use App\Filament\Filters\DateRangeFilter;
 use App\Filament\Resources\Products\ProductResource;
 use App\Models\Product;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\RestoreAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TrashedFilter;
@@ -67,12 +69,22 @@ class ProductsTable
 
             ])
             ->filters([
+                DateRangeFilter::make(),
                 TrashedFilter::make()->label('Archived products')
                     ->trueLabel('Include archived products')
                     ->falseLabel('Only archived products'),
             ])
+            ->recordUrl(
+                fn (Product $record): ?string => $record->trashed()
+                    ? null
+                    : ProductResource::getUrl('edit', ['record' => $record])
+            )
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->visible(fn (Product $record): bool => ! $record->trashed()),
+                RestoreAction::make()
+                    ->label('Restore')
+                    ->visible(fn (Product $record): bool => $record->trashed()),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

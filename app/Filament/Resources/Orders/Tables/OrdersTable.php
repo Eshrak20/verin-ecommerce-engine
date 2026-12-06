@@ -5,6 +5,8 @@ namespace App\Filament\Resources\Orders\Tables;
 use App\Enums\Order\OrderStatus;
 use App\Enums\Order\PaymentMethod;
 use App\Enums\Payment\PaymentStatus;
+use App\Filament\Filters\DateRangeFilter;
+use App\Filament\Resources\Orders\OrderResource;
 use App\Jobs\CheckOrderFraud;
 use App\Models\Order;
 use App\Models\User;
@@ -19,6 +21,7 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
@@ -147,6 +150,7 @@ class OrdersTable
                     ->sortable(),
             ])
             ->filters([
+                DateRangeFilter::make(),
                 TrashedFilter::make()
                     ->label('Archived orders')
                     ->trueLabel('Include archived orders')
@@ -202,8 +206,14 @@ class OrdersTable
                         'outside_dhaka' => 'Outside Dhaka',
                     ]),
             ])
+            ->recordUrl(
+                fn (Order $record): ?string => $record->trashed()
+                    ? null
+                    : OrderResource::getUrl('view', ['record' => $record])
+            )
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()
+                    ->visible(fn (Order $record): bool => ! $record->trashed()),
                 Action::make('verifyPayment')
                     ->label('Verify Payment')
                     ->icon('heroicon-o-banknotes')
@@ -212,7 +222,8 @@ class OrdersTable
                         auth()->user() instanceof User ? auth()->user() : null,
                         'payments.verify_manual',
                     ))
-                    ->visible(fn (Order $record): bool => $record->payment_method === PaymentMethod::Manual
+                    ->visible(fn (Order $record): bool => ! $record->trashed()
+                        && $record->payment_method === PaymentMethod::Manual
                         && $record->status === OrderStatus::PENDING
                         && $record->latestPayment?->status === PaymentStatus::PENDING
                         && $record->latestPayment->manual_review_required)
@@ -268,7 +279,8 @@ class OrdersTable
                     ->label('Check Fraud')
                     ->icon('heroicon-o-shield-check')
                     ->color('warning')
-                    ->visible(fn (Order $record): bool => $record->status === OrderStatus::PENDING
+                    ->visible(fn (Order $record): bool => ! $record->trashed()
+                        && $record->status === OrderStatus::PENDING
                         && $record->fraud_check_mode !== 'skipped')
                     ->requiresConfirmation()
                     ->action(function (Order $record): void {
@@ -284,7 +296,8 @@ class OrdersTable
                     ->label('Confirm Order')
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
-                    ->visible(fn (Order $record): bool => $record->status === OrderStatus::PENDING
+                    ->visible(fn (Order $record): bool => ! $record->trashed()
+                        && $record->status === OrderStatus::PENDING
                         && ($record->fraud_check_mode === 'skipped'
                             || ($record->latestFraudCheck?->status?->value === 'completed'
                                 && ! $record->latestFraudCheck->requires_review)))
@@ -308,7 +321,8 @@ class OrdersTable
                     ->label('Review & Confirm')
                     ->icon('heroicon-o-hand-thumb-up')
                     ->color('danger')
-                    ->visible(fn (Order $record): bool => $record->status === OrderStatus::PENDING
+                    ->visible(fn (Order $record): bool => ! $record->trashed()
+                        && $record->status === OrderStatus::PENDING
                         && $record->latestFraudCheck?->requires_review === true)
                     ->requiresConfirmation()
                     ->modalHeading('Override fraud review?')
@@ -332,7 +346,8 @@ class OrdersTable
                 Action::make('bookCourier')
                     ->label('Book Courier')
                     ->icon('heroicon-o-truck')
-                    ->visible(fn (Order $record): bool => $record->status === OrderStatus::CONFIRMED
+                    ->visible(fn (Order $record): bool => ! $record->trashed()
+                        && $record->status === OrderStatus::CONFIRMED
                         && $record->courier_booking_mode === 'manual'
                         && ! $record->latestShipment)
                     ->action(function (Order $record): void {
@@ -351,7 +366,7 @@ class OrdersTable
                         auth()->user() instanceof User ? auth()->user() : null,
                         'orders.send_customer_email',
                     ))
-                    ->visible(fn (Order $record): bool => filled($record->customer_email))
+                    ->visible(fn (Order $record): bool => ! $record->trashed() && filled($record->customer_email))
                     ->form([
                         Textarea::make('custom_message')
                             ->label('Personal message (optional)')
@@ -375,7 +390,7 @@ class OrdersTable
                     ->label('Cancel')
                     ->icon('heroicon-o-x-circle')
                     ->color('danger')
-                    ->visible(fn (Order $record): bool => in_array($record->status, [
+                    ->visible(fn (Order $record): bool => ! $record->trashed() && in_array($record->status, [
                         OrderStatus::PENDING,
                         OrderStatus::CONFIRMED,
                         OrderStatus::PROCESSING,
@@ -397,7 +412,11 @@ class OrdersTable
                                 ->body($exception->getMessage())->danger()->send();
                         }
                     }),
-                EditAction::make(),
+                EditAction::make()
+                    ->visible(fn (Order $record): bool => ! $record->trashed()),
+                RestoreAction::make()
+                    ->label('Restore')
+                    ->visible(fn (Order $record): bool => $record->trashed()),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

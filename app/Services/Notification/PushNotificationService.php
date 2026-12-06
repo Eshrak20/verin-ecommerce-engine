@@ -4,6 +4,7 @@ namespace App\Services\Notification;
 
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\StockEntries\StockEntryResource;
+use App\Models\CourierShipment;
 use App\Models\InventoryReservation;
 use App\Models\Order;
 use App\Models\Product;
@@ -14,6 +15,7 @@ use App\Models\StoreActivityNotification;
 use App\Models\User;
 use App\Models\Variant;
 use App\Notifications\PushDatabaseNotification;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -59,6 +61,19 @@ class PushNotificationService
             ['order_id' => $order->id, 'order_number' => $order->order_number],
             dispatchPush: false,
         );
+
+        $title = '🛍️ New order received!';
+        $body = "Order {$order->order_number} — {$order->currency} {$order->total_amount}";
+        $notificationData = [
+            'event' => 'order_placed',
+            'order_id' => $order->id,
+            'order_number' => $order->order_number,
+            'url' => OrderResource::getUrl('view', ['record' => $order->getKey()], isAbsolute: true, panel: 'admin'),
+        ];
+
+        foreach ($this->adminUsers() as $admin) {
+            $this->notifyUser($admin, $title, $body, $notificationData, sendGlobalTelegram: false);
+        }
 
         $order->loadMissing('items');
         $items = $order->items->map(fn ($item): string => sprintf(
@@ -119,6 +134,68 @@ class PushNotificationService
         ], telegramChannel: 'orders');
 
         $this->checkLowStockForOrder($order);
+    }
+
+    public function fraudReviewRequired(Order $order): void
+    {
+        $this->queueDelivery(
+            PushSubscription::query()->pluck('id')->all(),
+            '⚠️ Fraud review required',
+            "Order {$order->order_number} requires manual fraud review before it can be confirmed.",
+            [
+                'event' => 'fraud_review_required',
+                'order_id' => $order->id,
+                'order_number' => $order->order_number,
+            ],
+            telegramChannel: 'orders',
+        );
+    }
+
+    public function courierDeliveryFailed(CourierShipment $shipment): void
+    {
+        $shipment->loadMissing('order');
+        $order = $shipment->order;
+
+        if (! $order || $order->courier_booking_mode !== 'automatic') {
+            return;
+        }
+
+        $this->queueDelivery(
+            PushSubscription::query()->pluck('id')->all(),
+            '🚨 Delivery failed',
+            "Steadfast delivery failed for order {$order->order_number}. Status: {$shipment->status->label()}.",
+            [
+                'event' => 'courier_delivery_failed',
+                'order_id' => $order->id,
+                'order_number' => $order->order_number,
+                'shipment_id' => $shipment->id,
+                'shipment_status' => $shipment->status->value,
+            ],
+            telegramChannel: 'orders',
+        );
+    }
+
+    public function courierBookingFailed(CourierShipment $shipment): void
+    {
+        $shipment->loadMissing('order');
+        $order = $shipment->order;
+
+        if (! $order || $order->courier_booking_mode !== 'automatic') {
+            return;
+        }
+
+        $this->queueDelivery(
+            PushSubscription::query()->pluck('id')->all(),
+            '🚨 Automatic delivery failed',
+            "Steadfast could not book delivery for order {$order->order_number}. Reconciliation or manual action is required.",
+            [
+                'event' => 'courier_booking_failed',
+                'order_id' => $order->id,
+                'order_number' => $order->order_number,
+                'shipment_id' => $shipment->id,
+            ],
+            telegramChannel: 'orders',
+        );
     }
 
     public function productCreated(Product $product): void
@@ -251,6 +328,21 @@ class PushNotificationService
         bool $sendGlobalTelegram = true,
     ): void {
         $this->delivery->queue($subscriptionIds, $title, $body, $data, $telegramChannel, $sendGlobalTelegram);
+    }
+
+    /** @return iterable<int, User> */
+    private function adminUsers(): iterable
+    {
+        return User::query()
+            ->where('is_active', true)
+            ->whereNotNull('email_verified_at')
+            ->where(function (Builder $query): void {
+                $query
+                    ->whereHas('roles', fn (Builder $roles): Builder => $roles->where('name', config('rbac.super_admin_role')))
+                    ->orWhereHas('roles.permissions', fn (Builder $permissions): Builder => $permissions->where('name', 'admin.access'))
+                    ->orWhereHas('permissions', fn (Builder $permissions): Builder => $permissions->where('name', 'admin.access'));
+            })
+            ->get();
     }
 
     private function formatQuantity(float $quantity): string

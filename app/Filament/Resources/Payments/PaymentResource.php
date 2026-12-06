@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Payments;
 
 use App\Enums\Order\PaymentMethod;
 use App\Enums\Payment\PaymentStatus;
+use App\Filament\Filters\DateRangeFilter;
 use App\Filament\Resources\Payments\Pages\ListPayments;
 use App\Filament\Resources\Payments\Pages\ViewPayment;
 use App\Models\Payment;
@@ -14,6 +15,7 @@ use App\Support\Rbac\AuthorizesPermissions;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
@@ -221,6 +223,7 @@ class PaymentResource extends Resource
             ])
             ->defaultSort('created_at', 'desc')
             ->filters([
+                DateRangeFilter::make(),
                 TrashedFilter::make()
                     ->label('Archived payments')
                     ->trueLabel('Include archived payments')
@@ -255,8 +258,14 @@ class PaymentResource extends Resource
                         );
                     }),
             ])
+            ->recordUrl(
+                fn (Payment $record): ?string => $record->trashed()
+                    ? null
+                    : static::getUrl('view', ['record' => $record])
+            )
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()
+                    ->visible(fn (Payment $record): bool => ! $record->trashed()),
 
                 Action::make('verifyManualPayment')
                     ->label('Verify Manual Payment')
@@ -265,7 +274,8 @@ class PaymentResource extends Resource
                         auth()->user() instanceof User ? auth()->user() : null,
                         'payments.verify_manual',
                     ))
-                    ->visible(fn (Payment $record): bool => $record->payment_method === PaymentMethod::Manual
+                    ->visible(fn (Payment $record): bool => ! $record->trashed()
+                        && $record->payment_method === PaymentMethod::Manual
                         && $record->status === PaymentStatus::PENDING
                         && $record->manual_review_required)
                     ->modalDescription(fn (Payment $record): string => sprintf(
@@ -306,7 +316,8 @@ class PaymentResource extends Resource
                     ->label('Mark as Reviewed')
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
-                    ->visible(fn (Payment $record): bool => $record->manual_review_required && $record->payment_method !== PaymentMethod::Manual
+                    ->visible(fn (Payment $record): bool => ! $record->trashed()
+                        && $record->manual_review_required && $record->payment_method !== PaymentMethod::Manual
                     )
                     ->requiresConfirmation()
                     ->modalHeading('Review Payment')
@@ -356,6 +367,10 @@ class PaymentResource extends Resource
                             ->success()
                             ->send();
                     }),
+
+                RestoreAction::make()
+                    ->label('Restore')
+                    ->visible(fn (Payment $record): bool => $record->trashed()),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

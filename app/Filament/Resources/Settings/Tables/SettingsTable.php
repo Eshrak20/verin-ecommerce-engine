@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Settings\Tables;
 
+use App\Filament\Filters\DateRangeFilter;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -29,6 +30,7 @@ class SettingsTable
                     ->sortable(),
             ])
             ->filters([
+                DateRangeFilter::make('updated_at', 'Updated Date'),
                 //
             ])
             ->recordActions([

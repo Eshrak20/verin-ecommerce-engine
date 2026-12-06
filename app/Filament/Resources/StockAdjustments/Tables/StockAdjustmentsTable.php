@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\StockAdjustments\Tables;
 
 use App\Enums\StockAdjustmentReason;
+use App\Filament\Filters\DateRangeFilter;
 use App\Filament\Resources\StockAdjustments\StockAdjustmentResource;
 use App\Models\StockAdjustment;
 use App\Models\User;
@@ -12,17 +13,15 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
-use Filament\Forms\Components\DateTimePicker;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use RuntimeException;
 
@@ -142,16 +141,19 @@ class StockAdjustmentsTable
                     ->sortable(),
             ])
             ->recordUrl(
-                fn (StockAdjustment $record): ?string => $record->status === 'pending'
-                    && StockAdjustmentResource::canEdit($record)
-                    ? StockAdjustmentResource::getUrl('edit', [
-                        'record' => $record,
-                    ])
-                    : StockAdjustmentResource::getUrl('view', [
-                        'record' => $record,
-                    ])
+                fn (StockAdjustment $record): ?string => $record->trashed()
+                    ? null
+                    : ($record->status === 'pending'
+                        && StockAdjustmentResource::canEdit($record)
+                        ? StockAdjustmentResource::getUrl('edit', [
+                            'record' => $record,
+                        ])
+                        : StockAdjustmentResource::getUrl('view', [
+                            'record' => $record,
+                        ]))
             )
             ->filters([
+                DateRangeFilter::make(),
                 TrashedFilter::make()
                     ->label('Archived adjustments')
                     ->trueLabel('Include archived adjustments')
@@ -178,64 +180,21 @@ class StockAdjustmentsTable
                     )
                     ->searchable(),
 
-                Filter::make('created_at')
-                    ->label('Created Date & Time')
-                    ->schema([
-                        DateTimePicker::make('created_from')
-                            ->label('From Date & Time')
-                            ->placeholder('Select start date and time')
-                            ->seconds(false)
-                            ->native(false)
-                            ->closeOnDateSelection(false),
-
-                        DateTimePicker::make('created_until')
-                            ->label('To Date & Time')
-                            ->placeholder('Select end date and time')
-                            ->seconds(false)
-                            ->native(false)
-                            ->afterOrEqual('created_from'),
-                    ])
-                    ->query(
-                        function (Builder $query, array $data): Builder {
-                            return $query
-                                ->when(
-                                    $data['created_from'] ?? null,
-                                    fn (
-                                        Builder $query,
-                                        $date
-                                    ): Builder => $query->where(
-                                        'created_at',
-                                        '>=',
-                                        $date
-                                    )
-                                )
-                                ->when(
-                                    $data['created_until'] ?? null,
-                                    fn (
-                                        Builder $query,
-                                        $date
-                                    ): Builder => $query->where(
-                                        'created_at',
-                                        '<=',
-                                        $date
-                                    )
-                                );
-                        }
-                    ),
             ])
             ->recordActions([
-                ViewAction::make(),
+                ViewAction::make()
+                    ->visible(fn (StockAdjustment $record): bool => ! $record->trashed()),
 
                 EditAction::make()
                     ->visible(
-                        fn (StockAdjustment $record): bool => $record->status === 'pending'
+                        fn (StockAdjustment $record): bool => ! $record->trashed() && $record->status === 'pending'
                     ),
 
                 Action::make('pdf')
                     ->label('PDF')
                     ->icon('heroicon-o-document-arrow-down')
                     ->color('info')
-                    ->visible(fn (StockAdjustment $record): bool => $record->status === 'approved')
+                    ->visible(fn (StockAdjustment $record): bool => ! $record->trashed() && $record->status === 'approved')
                     ->url(fn (StockAdjustment $record): string => route('stock-adjustments.pdf', ['stockAdjustment' => $record]))
                     ->openUrlInNewTab(),
 
@@ -249,7 +208,7 @@ class StockAdjustmentsTable
                         'Approving this adjustment will update stock quantities. This action cannot be undone.'
                     )
                     ->visible(
-                        fn (StockAdjustment $record): bool => $record->status === 'pending'
+                        fn (StockAdjustment $record): bool => ! $record->trashed() && $record->status === 'pending'
                     )
                     ->action(
                         function (StockAdjustment $record, StockAdjustmentApprovalService $approvalService): void {
@@ -298,6 +257,9 @@ class StockAdjustmentsTable
                             }
                         }
                     ),
+                RestoreAction::make()
+                    ->label('Restore')
+                    ->visible(fn (StockAdjustment $record): bool => $record->trashed()),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

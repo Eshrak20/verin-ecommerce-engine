@@ -46,7 +46,7 @@ class OrderAutomationServiceTest extends TestCase
         $this->assertFalse($service->shouldAutoConfirmOrders());
     }
 
-    public function test_threshold_holds_orders_at_the_configured_risk(): void
+    public function test_fraud_risk_scores_at_or_above_the_threshold_require_review(): void
     {
         $service = Mockery::mock(OrderAutomationService::class)->makePartial();
         $service->shouldReceive('settings')->andReturn(new AutomationSetting([
@@ -55,10 +55,64 @@ class OrderAutomationServiceTest extends TestCase
         ]));
 
         $this->assertTrue(
-            $service->requiresManualFraudReview(60, FraudScoreType::DELIVERY_SUCCESS)
+            $service->requiresManualFraudReview(66.7, FraudScoreType::FRAUD_RISK)
         );
         $this->assertFalse(
-            $service->requiresManualFraudReview(80, FraudScoreType::DELIVERY_SUCCESS)
+            $service->requiresManualFraudReview(20, FraudScoreType::FRAUD_RISK)
+        );
+        $this->assertTrue(
+            $service->requiresManualFraudReview(40, FraudScoreType::FRAUD_RISK)
+        );
+    }
+
+    public function test_delivery_success_scores_below_the_threshold_require_review(): void
+    {
+        $service = Mockery::mock(OrderAutomationService::class)->makePartial();
+        $service->shouldReceive('settings')->andReturn(new AutomationSetting([
+            'fraud_mode' => 'automatic',
+            'fraud_review_threshold' => 40,
+        ]));
+
+        $this->assertFalse(
+            $service->requiresManualFraudReview(66.7, FraudScoreType::DELIVERY_SUCCESS)
+        );
+        $this->assertTrue(
+            $service->requiresManualFraudReview(20, FraudScoreType::DELIVERY_SUCCESS)
+        );
+        $this->assertFalse(
+            $service->requiresManualFraudReview(40, FraudScoreType::DELIVERY_SUCCESS)
+        );
+    }
+
+    public function test_invalid_fraud_results_and_thresholds_require_review(): void
+    {
+        $service = Mockery::mock(OrderAutomationService::class)->makePartial();
+
+        $service->shouldReceive('settings')->andReturnValues([
+            new AutomationSetting([
+                'fraud_mode' => 'automatic',
+                'fraud_review_threshold' => 40,
+            ]),
+            new AutomationSetting([
+                'fraud_mode' => 'automatic',
+                'fraud_review_threshold' => 40,
+            ]),
+            new AutomationSetting([
+                'fraud_mode' => 'automatic',
+                'fraud_review_threshold' => 40,
+            ]),
+            new AutomationSetting([
+                'fraud_mode' => 'automatic',
+                'fraud_review_threshold' => 101,
+            ]),
+        ]);
+
+        $this->assertTrue($service->requiresManualFraudReview(null, FraudScoreType::FRAUD_RISK));
+        $this->assertTrue($service->requiresManualFraudReview(101, FraudScoreType::FRAUD_RISK));
+        $this->assertTrue($service->requiresManualFraudReview(20, null));
+
+        $this->assertTrue(
+            $service->requiresManualFraudReview(20, FraudScoreType::FRAUD_RISK)
         );
     }
 

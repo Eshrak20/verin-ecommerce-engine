@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\FlashSales\Tables;
 
+use App\Filament\Filters\DateRangeFilter;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -93,6 +94,7 @@ class FlashSalesTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                DateRangeFilter::make(),
                 //
             ])
             ->recordActions([

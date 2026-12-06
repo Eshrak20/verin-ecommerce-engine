@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\AutomationSettings\Tables;
 
+use App\Filament\Filters\DateRangeFilter;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -62,6 +63,7 @@ class AutomationSettingsTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                DateRangeFilter::make(),
                 //
             ])
             ->recordActions([

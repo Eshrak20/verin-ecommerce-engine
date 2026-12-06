@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\IntegrationSettings\Tables;
 
+use App\Filament\Filters\DateRangeFilter;
 use App\Models\IntegrationSetting;
 use App\Services\Integration\IntegrationSettingsService;
 use App\Services\Notification\PushNotificationService;
@@ -47,6 +48,7 @@ class IntegrationSettingsTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                DateRangeFilter::make(),
                 //
             ])
             ->recordActions([

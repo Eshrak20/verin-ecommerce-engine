@@ -5,13 +5,17 @@ namespace App\Services\Delivery;
 use App\Enums\Delivery\CourierShipmentStatus;
 use App\Models\CourierShipment;
 use App\Services\Delivery\Drivers\SteadfastApiClient;
+use App\Services\Notification\PushNotificationService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 class ParcelTrackingService
 {
-    public function __construct(private SteadfastApiClient $steadfast) {}
+    public function __construct(
+        private SteadfastApiClient $steadfast,
+        private PushNotificationService $notifications,
+    ) {}
 
     public function refresh(CourierShipment $shipment): void
     {
@@ -47,6 +51,7 @@ class ParcelTrackingService
             'hold' => CourierShipmentStatus::OnHold,
             'delivered' => CourierShipmentStatus::DELIVERED,
             'partial_delivered' => CourierShipmentStatus::PartiallyDelivered,
+            'failed' => CourierShipmentStatus::FAILED,
             'cancelled' => CourierShipmentStatus::CANCELLED,
             'returned' => CourierShipmentStatus::RETURNED,
             default => null,
@@ -68,5 +73,13 @@ class ParcelTrackingService
             ->update($changes);
 
         $shipment->refresh();
+
+        if (in_array($status, [
+            CourierShipmentStatus::FAILED,
+            CourierShipmentStatus::CANCELLED,
+            CourierShipmentStatus::RETURNED,
+        ], true)) {
+            $this->notifications->courierDeliveryFailed($shipment);
+        }
     }
 }

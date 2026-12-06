@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Attributes\Tables;
 
+use App\Filament\Filters\DateRangeFilter;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -24,7 +25,7 @@ class AttributesTable
                     ->badge()
                     ->separator(',')
                     ->limitList(10),
-                    // ->expandableLimitedList(),
+                // ->expandableLimitedList(),
 
                 IconColumn::make('is_active')
                     ->label('Active')
@@ -41,6 +42,7 @@ class AttributesTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                DateRangeFilter::make(),
                 //
             ])
             ->recordActions([

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\StockEntries\Tables;
 
+use App\Filament\Filters\DateRangeFilter;
 use App\Filament\Resources\StockEntries\StockEntryResource;
 use App\Models\StockEntry;
 use App\Services\StockEntryPostingService;
@@ -10,6 +11,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
@@ -112,11 +114,17 @@ class StockEntriesTable
                     ->sortable(),
             ])
             ->filters([
+                DateRangeFilter::make(),
                 TrashedFilter::make()
                     ->label('Archived entries')
                     ->trueLabel('Include archived entries')
                     ->falseLabel('Only archived entries'),
             ])
+            ->recordUrl(
+                fn (StockEntry $record): ?string => $record->trashed()
+                    ? null
+                    : StockEntryResource::getUrl('view', ['record' => $record])
+            )
             ->defaultSort('created_at', 'desc')
             ->recordActions([
                 ViewAction::make()
@@ -127,13 +135,14 @@ class StockEntriesTable
                             'view',
                             ['record' => $record]
                         )
-                    ),
+                    )
+                    ->visible(fn (StockEntry $record): bool => ! $record->trashed()),
 
                 EditAction::make()
                     ->label('Edit')
                     ->icon('heroicon-o-pencil')
                     ->visible(
-                        fn (StockEntry $record): bool => $record->status === 'draft'
+                        fn (StockEntry $record): bool => ! $record->trashed() && $record->status === 'draft'
                     ),
 
                 Action::make('post')
@@ -146,7 +155,7 @@ class StockEntriesTable
                         'Posting this stock entry will update inventory quantities. This action cannot be undone.'
                     )
                     ->visible(
-                        fn (StockEntry $record): bool => $record->status === 'draft'
+                        fn (StockEntry $record): bool => ! $record->trashed() && $record->status === 'draft'
                     )
                     ->action(function (
                         StockEntry $record,
@@ -176,7 +185,7 @@ class StockEntriesTable
                     ->modalSubmitActionLabel('Archive')
                     ->successNotificationTitle('Stock entry archived')
                     ->visible(
-                        fn (StockEntry $record): bool => $record->status === 'draft'
+                        fn (StockEntry $record): bool => ! $record->trashed() && $record->status === 'draft'
                     ),
 
                 Action::make('invoice')
@@ -185,7 +194,7 @@ class StockEntriesTable
                     ->color('info')
                     ->tooltip('View Purchase Invoice')
                     ->visible(
-                        fn (StockEntry $record): bool => $record->status === 'posted'
+                        fn (StockEntry $record): bool => ! $record->trashed() && $record->status === 'posted'
                     )
                     ->url(
                         fn (StockEntry $record): string => route(
@@ -194,6 +203,10 @@ class StockEntriesTable
                         )
                     )
                     ->openUrlInNewTab(),
+
+                RestoreAction::make()
+                    ->label('Restore')
+                    ->visible(fn (StockEntry $record): bool => $record->trashed()),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

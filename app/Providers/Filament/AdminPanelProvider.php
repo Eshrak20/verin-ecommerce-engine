@@ -42,21 +42,33 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login(Login::class)
             ->brandName('VELTRIX')
+            ->databaseNotifications()
+
+            // ? This is for showing in the email and theme toggole in top
+            // ->renderHook(
+            //     PanelsRenderHook::TOPBAR_START,
+            //     fn (): View => view(
+            //         'filament.admin.partials.navbar-user-email'
+            //     ),
+            // )
+            // ->renderHook(
+            //     PanelsRenderHook::TOPBAR_START,
+            //     fn (): View => view(
+            //         'filament.admin.partials.theme-toggle'
+            //     ),
+            // )
+            ->globalSearch(false)
             ->renderHook(
-                PanelsRenderHook::TOPBAR_START,
-                fn (): View => view(
-                    'filament.admin.partials.navbar-user-email'
-                ),
+                PanelsRenderHook::SIDEBAR_NAV_START,
+                fn (): View => view('filament.admin.partials.navigation-search'),
             )
             ->renderHook(
-                PanelsRenderHook::TOPBAR_START,
-                fn (): View => view(
-                    'filament.admin.partials.theme-toggle'
-                ),
-            )
-            ->renderHook(
-                PanelsRenderHook::GLOBAL_SEARCH_AFTER,
+                PanelsRenderHook::SIDEBAR_NAV_START,
                 fn (): View => view('filament.admin.partials.home-button'),
+            )
+            ->renderHook(
+                PanelsRenderHook::TOPBAR_START,
+                fn (): View => view('filament.admin.partials.push-notifications'),
             )
             ->brandLogo(fn () => view('filament.admin.brand-logo'))
             ->favicon(asset('logo/veltrix-icon.svg'))
