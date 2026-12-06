@@ -2,6 +2,7 @@
 
 namespace App\Services\Notification;
 
+use App\Enums\InventoryReservationStatus;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\StockEntries\StockEntryResource;
 use App\Models\CourierShipment;
@@ -62,12 +63,55 @@ class PushNotificationService
             dispatchPush: false,
         );
 
+        $order->loadMissing('items.variant.inventory', 'items.variant.inventoryReservations');
+        $stockDetails = $order->items->mapWithKeys(function ($item): array {
+            $inventory = $item->variant?->inventory;
+            $totalStock = (float) ($inventory?->on_hand ?? 0);
+            $reservedStock = (float) ($inventory?->reserved ?? 0);
+            $reservedByOrder = (float) collect($item->variant?->inventoryReservations)->where('order_id', $item->order_id)
+                ->where('status', InventoryReservationStatus::RESERVED)
+                ->filter(fn ($reservation): bool => $reservation->expires_at === null || $reservation->expires_at->isFuture())
+                ->sum('quantity');
+
+            return [(string) $item->id => [
+                'product' => $item->product_name,
+                'sku' => $item->sku,
+                'ordered_quantity' => (float) $item->quantity,
+                'total_stock' => $totalStock,
+                'reserved_by_order' => $reservedByOrder,
+                'reserved_stock' => $reservedStock,
+                'available_stock' => max(0, $totalStock - $reservedStock),
+            ]];
+        })->all();
+        $items = $order->items->map(function ($item) use ($order): string {
+            $inventory = $item->variant?->inventory;
+            $totalStock = (float) ($inventory?->on_hand ?? 0);
+            $reservedStock = (float) ($inventory?->reserved ?? 0);
+            $reservedByOrder = (float) collect($item->variant?->inventoryReservations)->where('order_id', $item->order_id)
+                ->where('status', InventoryReservationStatus::RESERVED)
+                ->filter(fn ($reservation): bool => $reservation->expires_at === null || $reservation->expires_at->isFuture())
+                ->sum('quantity');
+
+            return sprintf(
+                '- %s × %s — %s %s\n  Total stock: %s | Reserved by this order: %s | Reserved now: %s | Available: %s',
+                $item->product_name,
+                $this->formatQuantity((float) $item->quantity),
+                $order->currency,
+                $item->line_total,
+                $this->formatQuantity($totalStock),
+                $this->formatQuantity($reservedByOrder),
+                $this->formatQuantity($reservedStock),
+                $this->formatQuantity(max(0, $totalStock - $reservedStock)),
+            );
+        })->implode("\n");
+
         $title = '🛍️ New order received!';
-        $body = "Order {$order->order_number} — {$order->currency} {$order->total_amount}";
+        $body = "Order {$order->order_number} — {$order->currency} {$order->total_amount}\n\nItems and stock:\n{$items}";
         $notificationData = [
             'event' => 'order_placed',
             'order_id' => $order->id,
             'order_number' => $order->order_number,
+            'stock_details' => json_encode($stockDetails, JSON_THROW_ON_ERROR),
             'url' => OrderResource::getUrl('view', ['record' => $order->getKey()], isAbsolute: true, panel: 'admin'),
         ];
 
@@ -75,17 +119,9 @@ class PushNotificationService
             $this->notifyUser($admin, $title, $body, $notificationData, sendGlobalTelegram: false);
         }
 
-        $order->loadMissing('items');
-        $items = $order->items->map(fn ($item): string => sprintf(
-            '- %s × %s — %s %s',
-            $item->product_name,
-            $item->quantity,
-            $order->currency,
-            $item->line_total,
-        ))->implode("\n");
         $adminUrl = OrderResource::getUrl('view', ['record' => $order->getKey()], isAbsolute: true, panel: 'admin');
         $message = sprintf(
-            "🛍️ New order received!\n\nOrder: %s\nCustomer: %s\nPhone: %s\nEmail: %s\nTotal: %s %s\nPayment: %s\nStatus: %s\n\nItems:\n%s\n\nOpen in admin panel:\n%s",
+            "🛍️ New order received!\n\nOrder: %s\nCustomer: %s\nPhone: %s\nEmail: %s\nTotal: %s %s\nPayment: %s\nStatus: %s\n\nItems and stock:\n%s\n\nOpen in admin panel:\n%s",
             $order->order_number,
             $order->customer_name,
             $order->customer_phone,
@@ -101,6 +137,7 @@ class PushNotificationService
         $this->queueDelivery([], '', Str::limit($message, 3900, '...'), [
             'order_id' => $order->id,
             'order_number' => $order->order_number,
+            'stock_details' => json_encode($stockDetails, JSON_THROW_ON_ERROR),
         ], telegramChannel: 'orders');
 
         $this->checkLowStockForOrder($order);

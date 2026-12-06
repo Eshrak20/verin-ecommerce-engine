@@ -26,6 +26,10 @@ class FirebaseServiceAccountStorage
     {
         $contents = Storage::disk('local')->get($path);
 
+        if (! is_string($contents)) {
+            throw new RuntimeException("Firebase service-account file [{$path}] could not be read from storage.");
+        }
+
         try {
             return Crypt::decryptString($contents);
         } catch (DecryptException) {

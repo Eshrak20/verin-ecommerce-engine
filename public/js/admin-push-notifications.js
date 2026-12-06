@@ -1,5 +1,5 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
-import { getMessaging, getToken, isSupported } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-messaging.js';
+import { getMessaging, getToken, isSupported, onMessage } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-messaging.js';
 
 const button = document.getElementById('admin-push-notifications-button');
 
@@ -34,6 +34,20 @@ if (button) {
                 messagingSenderId: config.messaging_sender_id,
                 appId: config.app_id,
             }));
+
+            onMessage(messaging, payload => {
+                const notification = payload.notification || {};
+                const notificationData = payload.data || {};
+
+                if (Notification.permission === 'granted') {
+                    new Notification(notification.title || 'VELTRIX', {
+                        body: notification.body || '',
+                        icon: '/logo/veltrix-icon.svg',
+                        data: notificationData,
+                    });
+                }
+            });
+
             const token = await getToken(messaging, {
                 vapidKey: config.vapid_public_key,
                 serviceWorkerRegistration: serviceWorker,

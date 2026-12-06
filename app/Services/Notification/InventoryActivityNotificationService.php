@@ -117,17 +117,23 @@ class InventoryActivityNotificationService
 
     public function reservationChanged(InventoryReservation $reservation): void
     {
-        $reservation->loadMissing('variant.product', 'order');
+        $reservation->loadMissing('variant.product', 'variant.inventory', 'order');
+        $totalStock = (float) ($reservation->variant?->inventory?->on_hand ?? 0);
+        $reservedStock = (float) ($reservation->variant?->inventory?->reserved ?? 0);
+        $availableStock = max(0, $totalStock - $reservedStock);
         $adminUrl = InventoryReservationResource::getUrl('edit', ['record' => $reservation->getKey()], isAbsolute: true, panel: 'admin');
         $orderUrl = $reservation->order
             ? OrderResource::getUrl('view', ['record' => $reservation->order->getKey()], isAbsolute: true, panel: 'admin')
             : null;
         $body = sprintf(
-            "🔒 INVENTORY RESERVATION %s!\n\nProduct: %s\nSKU: %s\nQuantity: %s\nOrder: %s\nStatus: %s\nExpires At: %s\n\nReservation link:\n%s%s",
+            "🔒 INVENTORY RESERVATION %s!\n\nProduct: %s\nSKU: %s\nQuantity: %s\nTotal stock: %s\nReserved now: %s\nAvailable stock: %s\nOrder: %s\nStatus: %s\nExpires At: %s\n\nReservation link:\n%s%s",
             strtoupper($reservation->status?->label() ?? 'UPDATED'),
             $reservation->variant?->product?->name ?? 'Unknown product',
             $reservation->variant?->sku ?? 'N/A',
             $this->quantity($reservation->quantity),
+            $this->quantity($totalStock),
+            $this->quantity($reservedStock),
+            $this->quantity($availableStock),
             $reservation->order?->order_number ?? 'Manual reservation',
             $reservation->status?->label() ?? 'Unknown',
             $reservation->expires_at?->format('d M Y h:i A') ?? 'No expiry',
@@ -140,6 +146,9 @@ class InventoryActivityNotificationService
             'variant_id' => $reservation->variant_id,
             'order_id' => $reservation->order_id,
             'status' => $reservation->status?->value,
+            'total_stock' => $totalStock,
+            'reserved_stock' => $reservedStock,
+            'available_stock' => $availableStock,
             'admin_url' => $adminUrl,
         ]);
     }

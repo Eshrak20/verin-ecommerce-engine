@@ -5,6 +5,7 @@ namespace App\Services\Notification;
 use App\Services\Integration\IntegrationSettingsService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 class FirebaseNotificationService
@@ -35,7 +36,20 @@ class FirebaseNotificationService
                 ],
             ]);
 
-        return ! in_array($response->status(), [400, 404], true);
+        if ($response->failed()) {
+            Log::error('Firebase notification delivery failed.', [
+                'status' => $response->status(),
+                'error' => $response->json('error.message'),
+            ]);
+
+            if (in_array($response->status(), [400, 404], true)) {
+                return false;
+            }
+
+            $response->throw();
+        }
+
+        return true;
     }
 
     /**
