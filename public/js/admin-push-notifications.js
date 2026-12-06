@@ -1,5 +1,5 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
-import { getMessaging, getToken, isSupported, onMessage } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-messaging.js';
+import { getMessaging, getToken, isSupported } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-messaging.js';
 
 const button = document.getElementById('admin-push-notifications-button');
 
@@ -8,7 +8,16 @@ if (button) {
         button.disabled = true;
 
         try {
-            if (!('Notification' in window) || !(await isSupported())) {
+            if (!window.isSecureContext || !('Notification' in window)) {
+                throw new Error('Open the admin panel over HTTPS or localhost in a browser that supports notifications.');
+            }
+
+            const permission = await Notification.requestPermission();
+            if (permission !== 'granted') {
+                throw new Error('Allow notifications for this site in your browser settings, then try again.');
+            }
+
+            if (!(await isSupported())) {
                 throw new Error('This browser does not support web push notifications.');
             }
 
@@ -20,11 +29,6 @@ if (button) {
                 throw new Error('Firebase push notifications are not configured yet.');
             }
 
-            const permission = await Notification.requestPermission();
-            if (permission !== 'granted') {
-                throw new Error('Notification permission was not granted.');
-            }
-
             const serviceWorker = await navigator.serviceWorker.register('/sw.js');
             const messaging = getMessaging(initializeApp({
                 apiKey: config.api_key,
@@ -34,19 +38,6 @@ if (button) {
                 messagingSenderId: config.messaging_sender_id,
                 appId: config.app_id,
             }));
-
-            onMessage(messaging, payload => {
-                const notification = payload.notification || {};
-                const notificationData = payload.data || {};
-
-                if (Notification.permission === 'granted') {
-                    new Notification(notification.title || 'VELTRIX', {
-                        body: notification.body || '',
-                        icon: '/logo/veltrix-icon.svg',
-                        data: notificationData,
-                    });
-                }
-            });
 
             const token = await getToken(messaging, {
                 vapidKey: config.vapid_public_key,
@@ -77,10 +68,10 @@ if (button) {
             }
 
             button.title = 'Mobile notifications enabled';
-            window.dispatchEvent(new CustomEvent('notify', { detail: { message: 'Mobile notifications enabled.' } }));
+            document.getElementById('admin-push-status').textContent = 'Notifications enabled on this device.';
         } catch (error) {
             console.error('Unable to enable admin push notifications', error);
-            window.dispatchEvent(new CustomEvent('notify', { detail: { message: error.message } }));
+            document.getElementById('admin-push-status').textContent = error.message;
         } finally {
             button.disabled = false;
         }
