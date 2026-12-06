@@ -8,6 +8,11 @@ Queued jobs do not execute automatically unless a queue worker is running. This 
 1. Local Ubuntu development environment using Supervisor.
 2. Production shared hosting using cPanel Cron Jobs.
 
+> **Production rule:** Do not keep starting `php artisan queue:work` manually from a
+> terminal. Configure Supervisor on a VPS, or a cPanel Cron Job on shared hosting.
+> The worker must be running continuously (or periodically on cPanel) for order,
+> payment, courier, email, and push-notification jobs to execute.
+
 ---
 
 ## 1. Queue Configuration
@@ -396,6 +401,33 @@ A queued job that has not yet been processed must remain pending until a worker 
 ---
 
 # 6. Security Notes
+
+## Admin queue monitor
+
+The Filament admin panel has two read-only pages under **System Settings**:
+
+- **Pending Queue Jobs** shows jobs waiting in the database queue.
+- **Failed Queue Jobs** shows the exception and time for jobs that exhausted retries.
+
+The Pending Queue Jobs page also has:
+
+- **Process Queue Now:** runs a temporary worker for up to 20 seconds and exits when
+  the queue is empty. This is a troubleshooting/manual-processing tool, not a
+  replacement for Supervisor or cPanel.
+- **Signal Worker Restart:** sends Laravel's graceful `queue:restart` signal to
+  workers already running under Supervisor or another process manager.
+
+The admin page cannot safely create a permanent background process from a browser
+request. Use Supervisor or cPanel for the permanent worker.
+
+## Deployment checklist
+
+1. Set `QUEUE_CONNECTION=database` in `.env`.
+2. Run `php artisan migrate --force` so the queue tables exist.
+3. Configure Supervisor or cPanel Cron Jobs from this document.
+4. Confirm the worker with `php artisan queue:work --stop-when-empty`.
+5. Run `php artisan queue:restart` after each deployment.
+6. Check `php artisan queue:failed` and the worker log when a job does not complete.
 
 - Never expose `.env` or payment credentials publicly.
 - Never place store credentials directly inside Cron Job commands.
